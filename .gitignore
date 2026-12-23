@@ -1,0 +1,9 @@
+.env
+.env.local
+.env.*
+.local.env
+.env.example
+
+.claude/pics/*
+.claude/.tmp/
+.claude/.pics/
