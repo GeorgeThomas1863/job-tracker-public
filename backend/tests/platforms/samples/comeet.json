@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Channel Account Manager - UK&I",
+    "department": "Sales",
+    "uid": "D8.678",
+    "url_active_page": "https://www.comeet.com/jobs/silverfort/54.007/channel-account-manager---uki/D8.678",
+    "url_comeet_hosted_page": "https://www.comeet.com/jobs/silverfort/54.007/channel-account-manager---uki/D8.678",
+    "location": {"name": "London, United Kingdom", "country": "GB", "is_remote": true},
+    "workplace_type": "Remote",
+    "time_updated": "2026-12-22T13:00:22Z",
+    "details": [
+      {"name": "Responsibilities", "value": "<ul><li>Own a portfolio of resellers.</li></ul>", "order": 2},
+      {"name": "Description", "value": "<p>Silverfort brings identity security everywhere.</p>", "order": 1}
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "jobs": [
+    {
+      "id": "job-1",
+      "title": "Security Engineer",
+      "department": "Security",
+      "location": "San Francisco",
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "address": {"postalAddress": {"addressCountry": "United States"}},
+      "jobUrl": "https://jobs.ashbyhq.com/testco/job-1",
+      "descriptionPlain": "We defend the network.",
+      "compensation": {"scrapeableCompensationSalarySummary": "$120K - $150K"},
+      "publishedAt": "2026-06-01T00:00:00.000+00:00"
+    }
+  ],
+  "apiVersion": "1"
+}

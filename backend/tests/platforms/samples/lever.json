@@ -1,0 +1,15 @@
+[
+  {
+    "id": "job-1",
+    "text": "Security Engineer",
+    "hostedUrl": "https://jobs.lever.co/testco/job-1",
+    "categories": {"team": "Security", "location": "Singapore"},
+    "country": "SG",
+    "workplaceType": "hybrid",
+    "descriptionPlain": "We defend the network.",
+    "lists": [{"text": "Requirements", "content": "<li>Five years</li>"}],
+    "additionalPlain": "Equal opportunity employer.",
+    "salaryRange": {"min": 120000, "max": 150000, "currency": "USD", "interval": "per-year-salary"},
+    "createdAt": 1700000000000
+  }
+]

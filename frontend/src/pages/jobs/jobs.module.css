@@ -1,0 +1,251 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.filterToggle {
+  display: none;
+  margin-bottom: var(--space-3);
+}
+
+/* Table */
+.table {
+  table-layout: fixed;
+}
+.score {
+  width: 4.5rem;
+}
+.company {
+  width: 16%;
+}
+.location {
+  width: 14%;
+}
+.salary {
+  width: 11%;
+}
+.posted {
+  width: 7.5rem;
+}
+.status {
+  width: 13rem;
+}
+.table td.title,
+.table td.company,
+.table td.location,
+.table td.salary,
+.table td.posted {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row {
+  cursor: pointer;
+}
+.titleLine {
+  display: flex;
+  align-items: center;
+}
+.titleButton {
+  min-width: 0;
+  padding: var(--space-1) 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.titleButton:focus-visible {
+  outline-offset: -3px;
+}
+.row:hover .titleButton,
+.titleButton:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.closed {
+  flex: none;
+  margin-left: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.table .rowStatus label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.table .rowStatus select {
+  width: auto;
+  max-width: 100%;
+  justify-self: start;
+  height: var(--control-compact);
+  padding: 0 var(--space-1);
+}
+
+/* Panel */
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.details p,
+.details h3,
+.details ul,
+.details dl,
+.details dd {
+  margin-block: 0;
+}
+.details h3 {
+  font-size: var(--text-base);
+  margin-bottom: var(--space-1);
+}
+.details section p + h3,
+.details section ul + h3 {
+  margin-top: var(--space-3);
+}
+.scoreHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.facts,
+.bars div {
+  display: grid;
+  gap: var(--space-1) var(--space-3);
+}
+.facts {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+.facts dt,
+.bars dt {
+  color: var(--muted);
+}
+.bars {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.bars div {
+  grid-template-columns: 10rem minmax(0, 1fr);
+}
+.bars dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  width: 100%;
+  height: var(--bar-height);
+  background: var(--border-soft);
+}
+.bar rect {
+  fill: var(--accent);
+}
+.tracking {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+.description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.details .description {
+  margin-top: var(--space-1);
+}
+
+/* Below this the columns leave too little room for the title. */
+@media (max-width: 68rem) {
+  .table,
+  .table thead,
+  .table tbody {
+    display: block;
+  }
+  .table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .table thead th {
+    position: static;
+    height: auto;
+    padding: 0 var(--space-2);
+    border: 0;
+    background: none;
+  }
+  .table tbody tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-3);
+    padding: var(--space-2) 0 var(--space-2) var(--score-column);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .table td {
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+  .table td:empty {
+    display: none;
+  }
+  .table td.score {
+    position: absolute;
+    top: var(--space-2);
+    left: 0;
+  }
+  .table td.title {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+  .table td.company,
+  .table td.location,
+  .table td.salary,
+  .table td.posted {
+    max-width: 100%;
+    white-space: normal;
+    color: var(--muted);
+  }
+  .table td.status {
+    margin-left: auto;
+  }
+  .table .rowStatus select {
+    height: var(--control-small);
+    color: var(--muted);
+  }
+  .titleButton {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 40rem) {
+  .filterToggle {
+    display: block;
+  }
+  .collapsed {
+    display: none;
+  }
+  .table td.status {
+    flex-basis: 100%;
+    margin: var(--space-1) 0 0;
+  }
+  .bars div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "jobs": [
+    {
+      "data": {
+        "slug": "4852",
+        "req_id": "R-4852",
+        "title": "Security Engineer",
+        "description": "<strong>About</strong><p>Defend the platform.</p>",
+        "qualifications": "<p>Five years of experience.</p>",
+        "responsibilities": null,
+        "full_location": "Remote - United States",
+        "country_code": "US",
+        "department": "Engineering",
+        "salary_min_value": 120000,
+        "salary_max_value": 180000,
+        "posted_date": "2026-06-10T21:50:00+0000"
+      }
+    }
+  ],
+  "totalCount": 1
+}

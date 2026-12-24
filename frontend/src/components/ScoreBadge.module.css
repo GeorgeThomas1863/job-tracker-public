@@ -1,0 +1,23 @@
+.score {
+  display: inline-block;
+  min-width: 2.5rem;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.strong {
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.fair {
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.weak {
+  color: var(--muted);
+  border: 1px dashed var(--border);
+}

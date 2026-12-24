@@ -1,0 +1,6 @@
+.page {
+  max-width: 36rem;
+}
+.page hr {
+  margin-block: var(--space-6);
+}

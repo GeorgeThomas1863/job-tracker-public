@@ -1,0 +1,5 @@
+.error {
+  color: var(--danger);
+  margin-block: var(--space-2);
+  overflow-wrap: anywhere;
+}

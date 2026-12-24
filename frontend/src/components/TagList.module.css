@@ -1,0 +1,26 @@
+.tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+}
+.tags li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding-left: var(--space-2);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.tags button {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  min-width: 2rem;
+  min-height: 2rem;
+  cursor: pointer;
+}

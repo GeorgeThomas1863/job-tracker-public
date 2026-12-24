@@ -1,0 +1,19 @@
+{
+  "jobs": [
+    {
+      "id": 123456,
+      "absolute_url": "https://job-boards.greenhouse.io/testco/jobs/123456",
+      "title": "Security Analyst",
+      "location": {"name": "New York, NY"},
+      "departments": [{"name": "Security"}],
+      "metadata": [{"name": "Location Type", "value": "Remote"}],
+      "content": "&lt;p&gt;Job description &amp;amp; duties.&lt;/p&gt;",
+      "first_published": "2026-05-01T00:00:00Z",
+      "pay_input_ranges": [
+        {"min_cents": 12000000, "max_cents": 15000000, "currency_type": "USD", "title": "Base Salary"},
+        {"min_cents": null, "max_cents": null, "currency_type": null, "title": "Salary"}
+      ]
+    }
+  ],
+  "meta": {"total": 1}
+}

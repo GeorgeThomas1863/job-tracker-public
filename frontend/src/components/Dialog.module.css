@@ -1,0 +1,44 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--overlay);
+  padding: var(--space-4);
+}
+.dialog {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  width: min(36rem, 100%);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow: auto;
+  box-shadow: var(--shadow-dialog);
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.header h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+.body {
+  padding: var(--space-4);
+}
+@media (max-width: 40rem) {
+  .backdrop {
+    padding: var(--space-2);
+  }
+  .dialog {
+    max-height: calc(100dvh - 2 * var(--space-2));
+  }
+}

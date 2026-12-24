@@ -1,0 +1,8 @@
+.empty {
+  padding-block: var(--space-6);
+  border-block: 1px solid var(--border);
+}
+.empty p {
+  color: var(--muted);
+  max-width: 60ch;
+}

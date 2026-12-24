@@ -1,0 +1,19 @@
+.notice {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  background: var(--surface);
+  margin-block: var(--space-3);
+}
+.info {
+  border-left-color: var(--accent);
+}
+.success {
+  border-left-color: var(--success);
+}
+.warning {
+  border-left-color: var(--warning);
+}
+.error {
+  border-left-color: var(--danger);
+}

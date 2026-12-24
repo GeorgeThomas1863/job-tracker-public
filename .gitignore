@@ -7,3 +7,42 @@
 .claude/pics/*
 .claude/.tmp/
 .claude/.pics/
+# Python, Node, build and test output
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+.claude/worktrees/
+.Codex/.tmp/
+.Codex/.pics/
+*.tsbuildinfo
+.vite/
+.mypy_cache/
+
+# Private planning notes, local settings and the company list
+.claude/specs/
+.claude/settings.local.json
+slugs.json
+
+# Keys, logs and local databases
+.envrc
+*.pem
+*.key
+*.log
+*.db
+*.sqlite*
+
+# Editor and system files
+.idea/
+.DS_Store
+Thumbs.db

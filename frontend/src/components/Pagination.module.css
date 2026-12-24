@@ -1,0 +1,12 @@
+.pagination {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding-block: var(--space-3);
+}
+.pagination span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

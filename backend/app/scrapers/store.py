@@ -1,0 +1,121 @@
+import logging
+import re
+
+from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy.dialects.postgresql import Insert, insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.base import ColumnCollection
+from sqlalchemy.sql.elements import ColumnElement
+
+from app.enums import DescriptionState
+from app.models import Company, Job
+from app.models.base import utc_now
+from app.scrapers.base import Board, BoardListing, ListedJob
+from app.scrapers.locations import infer_location
+from app.scrapers.text import is_safe_url, optional_text, strip_nul
+
+BATCH_SIZE = 500
+# Sites such as Workday list "3 Locations" instead of naming them.
+VAGUE_LOCATION = r"^\s*\d+\s+locations?\s*$"
+logger = logging.getLogger(__name__)
+
+
+async def save_listing(session: AsyncSession, company_id: int, listing: BoardListing) -> int:
+    rows = _build_rows(company_id, listing.jobs)
+    new_jobs = 0
+    for start in range(0, len(rows), BATCH_SIZE):
+        batch = rows[start : start + BATCH_SIZE]
+        new_jobs += len(batch) - await _count_stored(session, company_id, batch)
+        await session.execute(_build_upsert(batch))
+    return new_jobs
+
+
+def board_of(company: Company) -> Board:
+    return Board(company.platform, company.board_id, company.host)
+
+
+def is_vague_location(location: str | None) -> bool:
+    return not location or re.match(VAGUE_LOCATION, location, re.IGNORECASE) is not None
+
+
+def _build_rows(company_id: int, jobs: list[ListedJob]) -> list[dict]:
+    rows = {}
+    for job in jobs:
+        if not is_safe_url(job.url):
+            logger.warning(
+                "SKIPPED JOB %s of company %s: the link is not http or https",
+                job.source_id,
+                company_id,
+            )
+            continue
+        rows[job.source_id] = _build_row(company_id, job)
+    return list(rows.values())
+
+
+def _build_row(company_id: int, job: ListedJob) -> dict:
+    location = strip_nul(job.location)
+    countries, is_remote = infer_location(location)
+    description = optional_text(job.description)
+    now = utc_now()
+    return {
+        "company_id": company_id,
+        "source_id": job.source_id,
+        "url": job.url,
+        "title": strip_nul(job.title),
+        "department": strip_nul(job.department),
+        "location": location,
+        "country_codes": job.country_codes or countries,
+        "is_remote": is_remote if job.is_remote is None else job.is_remote,
+        "salary": strip_nul(job.salary),
+        "description": description,
+        "description_state": (
+            DescriptionState.fetched if description else DescriptionState.pending
+        ),
+        "posted_at": job.posted_at,
+        "first_seen_at": now,
+        "last_seen_at": now,
+        "missed_listings": 0,
+        "closed_at": None,
+    }
+
+
+async def _count_stored(session: AsyncSession, company_id: int, batch: list[dict]) -> int:
+    source_ids = [row["source_id"] for row in batch]
+    return await session.scalar(
+        select(func.count()).where(Job.company_id == company_id, Job.source_id.in_(source_ids))
+    )
+
+
+def _build_upsert(batch: list[dict]) -> Insert:
+    statement = insert(Job).values(batch)
+    listed = statement.excluded
+    replaced = ("url", "title", "department", "last_seen_at", "missed_listings", "closed_at")
+    changes = {column: listed[column] for column in replaced}
+    changes |= _build_place_changes(listed)
+    changes["salary"] = func.coalesce(listed.salary, Job.salary)
+    changes["description"] = func.coalesce(listed.description, Job.description)
+    changes["description_state"] = case(
+        (listed.description.is_not(None), listed.description_state),
+        else_=Job.description_state,
+    )
+    # The first date wins: relative dates such as "30+ Days Ago" move forward every day.
+    changes["posted_at"] = func.coalesce(Job.posted_at, listed.posted_at)
+    return statement.on_conflict_do_update(
+        index_elements=[Job.company_id, Job.source_id], set_=changes
+    )
+
+
+def _build_place_changes(listed: ColumnCollection) -> dict[str, ColumnElement]:
+    """Keeps what the posting's own page filled in while the listing says nothing new."""
+    is_vague = or_(listed.location.is_(None), listed.location.regexp_match(VAGUE_LOCATION, "i"))
+    is_unchanged = or_(is_vague, listed.location.is_not_distinct_from(Job.location))
+    keeps_countries = and_(is_unchanged, func.cardinality(listed.country_codes) == 0)
+    return {
+        "location": case(
+            (is_vague, func.coalesce(Job.location, listed.location)), else_=listed.location
+        ),
+        "country_codes": case((keeps_countries, Job.country_codes), else_=listed.country_codes),
+        "is_remote": case(
+            (is_unchanged, func.coalesce(listed.is_remote, Job.is_remote)), else_=listed.is_remote
+        ),
+    }

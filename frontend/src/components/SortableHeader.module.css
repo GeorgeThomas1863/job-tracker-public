@@ -1,0 +1,14 @@
+.header {
+  text-align: left;
+}
+.header button {
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  padding: var(--space-2) 0;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: inherit;
+  width: 100%;
+  min-height: var(--control-height);
+}
