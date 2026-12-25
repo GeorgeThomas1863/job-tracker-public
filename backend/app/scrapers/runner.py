@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from functools import partial
 from time import monotonic
 
 from sqlalchemy import select, update
@@ -15,19 +16,24 @@ from app.models.profile import MATCHABLE_USER
 from app.queue import defer_match
 from app.scrapers.base import BoardListing
 from app.scrapers.closing import close_missing_jobs, is_complete_listing
+from app.scrapers.descriptions import read_untitled_jobs
 from app.scrapers.http import HttpClient
 from app.scrapers.registry import get_fetcher
 from app.scrapers.store import board_of, save_listing
 
+DEFAULT_PLATFORM_LIMIT = 4
 PLATFORM_LIMITS = {
     Platform.workday: 10,
     Platform.greenhouse: 6,
     Platform.ashby: 6,
     Platform.oracle: 6,
     Platform.lever: 6,
-    Platform.icims: 4,
-    Platform.successfactors: 4,
-    Platform.comeet: 4,
+    Platform.workable: 6,
+    Platform.smartrecruiters: 6,
+    # These share one firewall, which blocks fast requests.
+    Platform.legacyicims: 2,
+    # Every company here shares one rate limit.
+    Platform.eightfold: 1,
 }
 logger = logging.getLogger(__name__)
 
@@ -65,7 +71,8 @@ async def _scrape_remaining_boards(run_id: int) -> None:
     companies = await _plan_boards(run_id)
     board_slots = asyncio.Semaphore(MAX_BOARDS_AT_ONCE)
     platform_slots = {
-        platform: asyncio.Semaphore(limit) for platform, limit in PLATFORM_LIMITS.items()
+        platform: asyncio.Semaphore(PLATFORM_LIMITS.get(platform, DEFAULT_PLATFORM_LIMIT))
+        for platform in Platform
     }
     async with HttpClient() as http:
         scrapes = [
@@ -119,6 +126,18 @@ async def _scrape_board(run_id: int, company: Company, http: HttpClient) -> None
     except Exception as error:
         logger.exception("Board %s failed", company.name)
         await _store_failure(run_id, company, error, started)
+        return
+    await _read_titles(run_id, company, listing, http)
+
+
+async def _read_titles(
+    run_id: int, company: Company, listing: BoardListing, http: HttpClient
+) -> None:
+    # The board's result is already stored, so a failure here is only logged.
+    try:
+        await read_untitled_jobs(company, listing, http, partial(_is_stopping, run_id))
+    except Exception:
+        logger.exception("Reading job pages of %s failed", company.name)
 
 
 async def _store_listing(

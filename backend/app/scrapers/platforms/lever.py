@@ -7,6 +7,7 @@ from app.scrapers.platforms.fields import (
     parse_remote,
     read_source_id,
     salary_from_text,
+    with_period,
 )
 from app.scrapers.platforms.listings import build_listing
 from app.scrapers.platforms.requesting import fetch_json
@@ -41,8 +42,7 @@ def build_salary(job: dict) -> str | None:
     salary = format_salary_range(pay.get("min"), pay.get("max"), pay.get("currency"))
     if not salary:
         return salary_from_text(html_to_text(read_closing_section(job)))
-    interval = pay.get("interval")
-    return f"{salary} ({interval})" if interval else salary
+    return with_period(salary, pay.get("interval"))
 
 
 def build_description(job: dict) -> str:

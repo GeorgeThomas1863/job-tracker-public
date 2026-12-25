@@ -78,7 +78,7 @@ List one company's jobs without saving them:
 
     uv run --project backend python -m app.cli check-board <platform> <board-id>
 
-Platforms: `workday`, `greenhouse`, `ashby`, `oracle`, `successfactors`, `lever`, `icims`, `comeet`. Add `--host <host>` when the company has one.
+Platforms: `workday`, `greenhouse`, `ashby`, `oracle`, `successfactors`, `lever`, `icims`, `comeet`, `smartrecruiters`, `workable`, `bamboohr`, `rippling`, `jazzhr`, `jobvite`, `ukg`, `phenom`, `eightfold`, `legacyicims`, `avature`, `taleo`, `sitemap`, `dayforce`, `adpcx`, `adp`, `paylocity`, `gem`, `applicantpro`, `brassring`, `jibe`, `paycom`, `taleobe`, `recruitee`, `breezy`, `pinpoint`, `hrmdirect`, `metacareers`, `google`, `apple`, `amazon`, `walmart`. Add `--host <host>` when the company has one.
 
 ## Demo data
 

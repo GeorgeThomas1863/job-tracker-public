@@ -22,6 +22,8 @@ from app.scrapers.store import board_of
 from app.scrapers.text import is_safe_url
 
 SAMPLE_TITLE_COUNT = 5
+# Their board ID is the careers site's own address.
+ADDRESS_PLATFORMS = (Platform.successfactors, Platform.avature, Platform.sitemap)
 HOST_NAME = re.compile(r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}")
 PRIVATE_SUFFIXES = (".localhost", ".local", ".internal")
 logger = logging.getLogger(__name__)
@@ -84,11 +86,18 @@ async def test_board(board: Board) -> schemas.CompanyTestResult:
 
 def validate_company(company: Company) -> None:
     if company.host is not None:
-        _validate_host(company.host)
+        _validate_host(_host_name(company))
     if company.careers_url and not is_safe_url(company.careers_url):
         raise ValueError("careers_url must be an http or https address")
-    if company.platform == Platform.successfactors:
+    if company.platform in ADDRESS_PLATFORMS:
         _validate_board_address(company.board_id)
+
+
+def _host_name(company: Company) -> str:
+    # Taleo Business Edition runs in numbered zones: phe.tbe.taleo.net/phe02.
+    if company.platform == Platform.taleobe:
+        return re.sub(r"/[a-z0-9]+$", "", company.host)
+    return company.host
 
 
 def _select_companies(query: schemas.CompanyQuery) -> Select:

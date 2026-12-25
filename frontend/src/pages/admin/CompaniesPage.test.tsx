@@ -17,6 +17,8 @@ describe('company form', () => {
     ['workday', 'crowdstrike/crowdstrikecareers', 'crowdstrike.wd5.myworkdayjobs.com'],
     ['oracle', 'CX_45001', 'eeho.fa.us2.oraclecloud.com'],
     ['icims', 'amd', 'careers.amd.com'],
+    ['phenom', 'us/en', 'careers.pnc.com'],
+    ['legacyicims', 'schwab', 'career-schwab.icims.com'],
   ])('explains the board ID and asks for a host for %s', async (platform, boardId, host) => {
     fakeApi([LIST]);
     const { user } = await openForm();
@@ -29,7 +31,7 @@ describe('company form', () => {
     );
   });
 
-  it.each(['greenhouse', 'ashby', 'lever', 'comeet', 'successfactors'])(
+  it.each(['greenhouse', 'comeet', 'successfactors', 'workable', 'avature', 'taleo'])(
     'has no host field for %s',
     async (platform) => {
       fakeApi([LIST]);

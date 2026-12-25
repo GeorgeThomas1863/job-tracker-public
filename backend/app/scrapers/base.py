@@ -25,6 +25,8 @@ class ListedJob:
     salary: str | None = None
     posted_at: datetime | None = None
     description: str | None = None
+    # A title of "" is not known yet. A guessed one was read from the job's link.
+    is_title_guessed: bool = False
 
 
 @dataclass(slots=True)
@@ -38,6 +40,8 @@ class JobPosting:
     description: str | None
     posted_at: datetime | None = None
     location: str | None = None
+    salary: str | None = None
+    title: str | None = None
 
 
 class BoardError(Exception):

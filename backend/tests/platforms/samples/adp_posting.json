@@ -1,0 +1,11 @@
+{
+  "itemID": "9201819960179_233",
+  "requisitionTitle": "Teller",
+  "postDate": "2026-11-19T02:56:00",
+  "requisitionDescription": "<div><p>NERC&rsquo;s mission.</p><p>Pay is listed.</p></div>",
+  "requisitionLocations": [
+    {
+      "address": { "cityName": "Athens", "countrySubdivisionLevel1": { "codeValue": "TX" } }
+    }
+  ]
+}

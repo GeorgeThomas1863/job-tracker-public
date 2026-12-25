@@ -1,0 +1,42 @@
+{
+  "count": 2,
+  "jobRequisitions": [
+    {
+      "reqId": "5001245113206",
+      "jobTitle": "Store Manager (internal)",
+      "publishedJobTitle": "Store Manager",
+      "jobDescription": "<p>Run the store.</p><p>Pay $50,000 - $60,000</p>",
+      "jobQualifications": "<p>Two years.</p>",
+      "postingDate": "2026-12-24T15:32:27Z",
+      "requisitionLocations": [
+        {
+          "address": {
+            "cityName": "Cedar Rapids",
+            "countrySubdivisionLevel1": { "codeValue": "IA" },
+            "country": { "codeValue": "USA", "longName": "United States" }
+          }
+        }
+      ]
+    },
+    {
+      "reqId": "5001235889806",
+      "jobTitle": "Logistics Lead",
+      "jobDescription": "<p>Move things.</p>",
+      "requisitionLocations": [
+        {
+          "address": {
+            "cityName": "Washington D.C.",
+            "countrySubdivisionLevel1": { "codeValue": "DC" },
+            "country": { "codeValue": "", "longName": "" }
+          }
+        },
+        {
+          "address": {
+            "cityName": "Humphreys",
+            "country": { "codeValue": "KOR", "longName": "Korea" }
+          }
+        }
+      ]
+    }
+  ]
+}

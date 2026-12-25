@@ -1,0 +1,11 @@
+{
+  "jobPosting": {
+    "jobId": 101,
+    "location": "Reno Studio - Reno, NV 89521",
+    "secondaryLocations": ["Remote - Austin, TX 78701"],
+    "salaryRange": "$85,000.00 - $95,000.00 Salary/year",
+    "description": "<p>Build games.</p>",
+    "qualifications": "<p>Five years of C&#43;&#43;.</p>",
+    "googleJobJson": "{\"datePosted\": \"2026-12-20\"}"
+  }
+}

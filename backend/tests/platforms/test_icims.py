@@ -84,3 +84,13 @@ def serving(*responses: object) -> AsyncMock:
     http = AsyncMock(spec=HttpClient)
     http.get_json.side_effect = responses
     return http
+
+
+async def test_an_unusable_row_leaves_the_listing_incomplete() -> None:
+    page = make_page(["1", "2"], total=2)
+    del page["jobs"][0]["data"]["title"]
+
+    listing = await fetcher.list_jobs(BOARD, serving(page))
+
+    assert [job.source_id for job in listing.jobs] == ["R-2"]
+    assert not listing.is_complete

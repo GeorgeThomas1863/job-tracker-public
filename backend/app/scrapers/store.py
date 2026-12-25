@@ -62,6 +62,7 @@ def _build_row(company_id: int, job: ListedJob) -> dict:
         "source_id": job.source_id,
         "url": job.url,
         "title": strip_nul(job.title),
+        "is_title_guessed": job.is_title_guessed,
         "department": strip_nul(job.department),
         "location": location,
         "country_codes": job.country_codes or countries,
@@ -89,8 +90,9 @@ async def _count_stored(session: AsyncSession, company_id: int, batch: list[dict
 def _build_upsert(batch: list[dict]) -> Insert:
     statement = insert(Job).values(batch)
     listed = statement.excluded
-    replaced = ("url", "title", "department", "last_seen_at", "missed_listings", "closed_at")
+    replaced = ("url", "department", "last_seen_at", "missed_listings", "closed_at")
     changes = {column: listed[column] for column in replaced}
+    changes |= _build_title_changes(listed)
     changes |= _build_place_changes(listed)
     changes["salary"] = func.coalesce(listed.salary, Job.salary)
     changes["description"] = func.coalesce(listed.description, Job.description)
@@ -103,6 +105,18 @@ def _build_upsert(batch: list[dict]) -> Insert:
     return statement.on_conflict_do_update(
         index_elements=[Job.company_id, Job.source_id], set_=changes
     )
+
+
+def _build_title_changes(listed: ColumnCollection) -> dict[str, ColumnElement]:
+    """Keeps a title read from the posting when the listing only guesses one or has none."""
+    is_guess_over_title = and_(listed.is_title_guessed, Job.title != "", ~Job.is_title_guessed)
+    keeps_title = or_(listed.title == "", is_guess_over_title)
+    return {
+        "title": case((keeps_title, Job.title), else_=listed.title),
+        "is_title_guessed": case(
+            (keeps_title, Job.is_title_guessed), else_=listed.is_title_guessed
+        ),
+    }
 
 
 def _build_place_changes(listed: ColumnCollection) -> dict[str, ColumnElement]:

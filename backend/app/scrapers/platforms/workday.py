@@ -4,9 +4,10 @@ from functools import partial
 
 from app.scrapers.base import Board, BoardError, BoardListing, JobGone, JobPosting, ListedJob
 from app.scrapers.http import HttpClient
+from app.scrapers.platforms.fields import require_description
 from app.scrapers.platforms.listings import (
     ListingPage,
-    parse_rows,
+    build_page,
     read_object,
     read_rows,
     read_total,
@@ -32,7 +33,7 @@ class Fetcher:
 
     async def list_jobs(self, board: Board, http: HttpClient) -> BoardListing:
         load_page = partial(_load_page, http, board)
-        listing = await walk_pages(load_page, delay=PAGE_DELAY)
+        listing = await walk_pages(load_page, board, delay=PAGE_DELAY)
         _mark_capped_listing(listing, board)
         return listing
 
@@ -66,8 +67,8 @@ async def _load_page(http: HttpClient, board: Board, page: int) -> ListingPage:
     # Only the first page carries the real total; later pages say 0.
     total = read_total(data, "total", board) if page == 0 else None
     origin, _, site = _board_parts(board)
-    jobs = parse_rows(rows, partial(_parse_job, link_base=f"{origin}/{site}"), board)
-    return ListingPage(jobs, total, unusable=len(rows) - len(jobs))
+    parse_job = partial(_parse_job, link_base=f"{origin}/{site}")
+    return build_page(rows, parse_job, board, total=total)
 
 
 def _parse_job(row: dict, link_base: str) -> ListedJob:
@@ -100,8 +101,7 @@ def _parse_posting(data: dict, source_id: str) -> JobPosting:
     if not info:
         raise JobGone(f"Workday posting removed: {source_id}")
     description = html_to_text(info.get("jobDescription"))
-    if not description:
-        raise BoardError(f"Missing Workday description: {source_id}")
+    require_description(description, "Workday", source_id)
     return JobPosting(
         description,
         posted_at=parse_date(info.get("startDate")),

@@ -26,6 +26,7 @@ class Job(Base):
     source_id: Mapped[str] = mapped_column(Text)
     url: Mapped[str] = mapped_column(Text)
     title: Mapped[str] = mapped_column(Text)
+    is_title_guessed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     department: Mapped[str | None] = mapped_column(Text)
     location: Mapped[str | None] = mapped_column(Text)
     country_codes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")

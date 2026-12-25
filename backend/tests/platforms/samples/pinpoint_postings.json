@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "id": "501",
+      "title": "Senior Engineer",
+      "path": "/en/postings/aaa",
+      "url": "https://acme.pinpointhq.com/en/postings/aaa",
+      "description": "<div>Build things.</div>",
+      "workplace_type": "hybrid",
+      "compensation": "£75,000 - £95,000 / year",
+      "job": {"department": {"name": "Engineering"}},
+      "location": {"city": "Madrid", "province": "Community of Madrid", "name": "ESP Madrid"}
+    },
+    {
+      "id": "502",
+      "title": "Field Manager",
+      "path": "/en/postings/bbb",
+      "description": "<div>Pay: $100,000 - $120,000</div>",
+      "workplace_type": "remote",
+      "compensation": null,
+      "job": {"department": null},
+      "location": {"city": "Remote", "province": null, "name": "APAC-Japan-Field based"}
+    }
+  ]
+}

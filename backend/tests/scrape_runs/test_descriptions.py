@@ -98,3 +98,21 @@ async def test_the_posting_page_sets_the_true_date_and_fills_an_unnamed_location
     _, job = await describe(job_id)
     assert job.posted_at == true_date
     assert (job.location, job.country_codes, job.is_remote) == ("Remote - US", ["US"], True)
+
+
+async def test_pay_on_the_posting_page_is_stored_when_the_job_has_none(
+    fetcher, make_company: Callable
+) -> None:
+    async def fetch() -> JobPosting:
+        return JobPosting("Cook meals", salary="$20 - $25 USD")
+
+    fetcher.description_in_listing = False
+    fetcher.posting = fetch
+    company = await make_company("acme")
+    unpaid = (await add_job(company, title="Cook")).id
+    paid = (await add_job(company, title="Chef", salary="$30 - $40 USD")).id
+
+    _, first = await describe(unpaid)
+    _, second = await describe(paid)
+
+    assert (first.salary, second.salary) == ("$20 - $25 USD", "$30 - $40 USD")

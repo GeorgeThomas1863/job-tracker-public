@@ -1,6 +1,3 @@
-import json
-import re
-
 from app.scrapers.base import Board, BoardError, BoardListing, ListedJob, ListingFetcher
 from app.scrapers.http import HttpClient
 from app.scrapers.platforms.fields import (
@@ -10,6 +7,7 @@ from app.scrapers.platforms.fields import (
     read_source_id,
     salary_from_text,
 )
+from app.scrapers.platforms.html_boards import read_script_object
 from app.scrapers.platforms.listings import build_listing
 from app.scrapers.platforms.requesting import fetch_json, fetch_text
 from app.scrapers.text import html_to_text, optional_text, parse_date
@@ -35,18 +33,15 @@ def split_board_id(board: Board) -> tuple[str, str]:
 
 
 async def fetch_token(slug: str, uid: str, http: HttpClient) -> str:
+    url = f"https://www.comeet.com/jobs/{slug}/{uid}"
     try:
-        return read_token(await fetch_text(http, f"https://www.comeet.com/jobs/{slug}/{uid}"))
+        return read_token(await fetch_text(http, url), url)
     except ValueError as error:
         raise BoardError(f"Comeet {slug}/{uid}: token fetch failed: {error}") from error
 
 
-def read_token(page: str) -> str:
-    match = re.search(r"\bCOMPANY_DATA\s*=\s*", page)
-    if match is None:
-        raise ValueError("company page has no COMPANY_DATA")
-    company, _ = json.JSONDecoder().raw_decode(page, match.end())
-    token = company.get("token") if isinstance(company, dict) else None
+def read_token(page: str, url: str) -> str:
+    token = read_script_object(page, r"\bCOMPANY_DATA\s*=\s*", url).get("token")
     if not token:
         raise ValueError("COMPANY_DATA has no token")
     return token

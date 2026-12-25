@@ -1,0 +1,43 @@
+{
+  "maxCount": 2,
+  "offset": 0,
+  "count": 2,
+  "jobPostings": [
+    {
+      "jobPostingId": 5894,
+      "jobTitle": "Security Analyst ",
+      "jobDescription": "About us &mdash; security.\n&nbsp;\nPay: $90,000 - $110,000",
+      "hasVirtualLocation": true,
+      "postingStartTimestampUTC": "2026-12-22T05:00:00+00:00",
+      "postingLocations": [
+        {
+          "formattedAddress": "British Columbia, Canada",
+          "isoCountryCode": "CA",
+          "stateCode": "BC",
+          "cityName": null
+        }
+      ]
+    },
+    {
+      "jobPostingId": 5895,
+      "jobTitle": "Yard Lead",
+      "jobDescription": "<p>Run the yard.</p>",
+      "hasVirtualLocation": false,
+      "postingStartTimestampUTC": "2026-12-23T05:00:00+00:00",
+      "postingLocations": [
+        {
+          "formattedAddress": "Aberdeen Yard - 3189 Highway 5, Aberdeen, North Carolina",
+          "isoCountryCode": "US",
+          "stateCode": "NC",
+          "cityName": "Aberdeen"
+        },
+        {
+          "formattedAddress": "Aberdeen, NC, USA",
+          "isoCountryCode": "US",
+          "stateCode": "NC",
+          "cityName": "Aberdeen"
+        }
+      ]
+    }
+  ]
+}

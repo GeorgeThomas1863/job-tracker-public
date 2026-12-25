@@ -3,13 +3,14 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
-from itertools import count
+from dataclasses import dataclass, field
 from typing import Any
 
 from app.scrapers.base import Board, BoardError, BoardListing, ListedJob
 from app.scrapers.text import is_safe_url
 
+# Stops a site that never ends. At ten jobs a page this still covers 20,000 jobs.
+MAX_PAGES = 2000
 logger = logging.getLogger(__name__)
 
 
@@ -19,9 +20,14 @@ class ListingPage:
     total: int | None = None
     # Rows the site counts in its total but gives no usable job for.
     unusable: int = 0
+    # What the page held, to recognize a page the site sends twice.
+    signature: tuple[str, ...] = ()
+    # Whether the site says another page follows. None: it does not say.
+    has_next: bool | None = None
 
 
 PageLoader = Callable[[int], Awaitable[ListingPage]]
+JobMerger = Callable[[ListedJob, ListedJob], None]
 
 
 def build_listing(
@@ -30,8 +36,9 @@ def build_listing(
     """The listing of a board that sends all its jobs in one answer."""
     if not isinstance(rows, list):
         raise BoardError(f"{board.platform} {board.board_id}: listing is not a list")
+    parsed, _ = split_rows(rows, parse_job, board)
     jobs: dict[str, ListedJob] = {}
-    for job in parse_rows(rows, parse_job, board):
+    for job in parsed:
         if job.source_id in jobs:
             log_skipped_job(board, job.title, f"duplicate job ID {job.source_id}")
         jobs.setdefault(job.source_id, job)
@@ -40,42 +47,115 @@ def build_listing(
     return BoardListing(list(jobs.values()), bool(jobs) and every_row_parsed and reached_total)
 
 
-async def walk_pages(load_page: PageLoader, *, delay: float = 0) -> BoardListing:
-    """The listing of a board that sends its jobs page by page."""
-    found: dict[str, ListedJob] = {}
-    total: int | None = None
-    unusable = 0
-    for number in count():
+def build_page(
+    rows: list,
+    parse_job: Callable[[Any], ListedJob],
+    board: Board,
+    *,
+    total: int | None = None,
+    has_next: bool | None = None,
+) -> ListingPage:
+    jobs, bad_rows = split_rows(rows, parse_job, board)
+    signature = [repr(row) for row in bad_rows]
+    # Dates are left out: relative ones change between two requests.
+    signature += [repr((job.source_id, job.title, job.url, job.location)) for job in jobs]
+    return ListingPage(jobs, total, len(bad_rows), tuple(sorted(signature)), has_next)
+
+
+async def walk_pages(
+    load_page: PageLoader,
+    board: Board,
+    *,
+    delay: float = 0,
+    merge: JobMerger | None = None,
+    every_row_required: bool = False,
+) -> BoardListing:
+    """The listing of a board that sends its jobs page by page.
+
+    With merge, rows that share a job ID are one job, and the total counts rows.
+    With every_row_required, one unusable row leaves the listing incomplete.
+    """
+    walk = PageWalk(merge, every_row_required)
+    name = f"{board.platform} {board.board_id}"
+    for number in range(MAX_PAGES):
         if number:
             await asyncio.sleep(delay)
         try:
             page = await load_page(number)
         except BoardError:
-            if not found:
+            if not walk.found:
                 raise
-            logger.exception("Listing stopped at page %s with %s jobs", number + 1, len(found))
-            return BoardListing(list(found.values()), is_complete=False)
+            logger.exception("%s stopped at page %s", name, number + 1)
+            return walk.listing(is_complete=False)
+        if page.signature in walk.signatures:
+            logger.warning("%s repeated a listing page at page %s", name, number + 1)
+            return walk.listing(is_complete=False)
+        walk.add(page)
+        if walk.has_ended(page):
+            return walk.listing(is_complete=walk.is_complete(page))
+    logger.warning("%s stopped at the limit of %s pages", name, MAX_PAGES)
+    return walk.listing(is_complete=False)
+
+
+@dataclass
+class PageWalk:
+    """What the pages read so far hold."""
+
+    merge: JobMerger | None
+    every_row_required: bool
+    found: dict[str, ListedJob] = field(default_factory=dict)
+    signatures: set[tuple[str, ...]] = field(default_factory=set)
+    total: int | None = None
+    rows: int = 0
+    unusable: int = 0
+
+    def add(self, page: ListingPage) -> None:
+        self.signatures.add(page.signature)
+        self.rows += len(page.jobs) + page.unusable
+        self.unusable += page.unusable
         if page.total is not None:
-            total = max(total or 0, page.total)
-        known = len(found)
+            self.total = max(self.total or 0, page.total)
         for job in page.jobs:
-            found.setdefault(job.source_id, job)
-        unusable += page.unusable
-        reached_total = total is not None and len(found) + unusable >= total
-        if reached_total or len(found) == known:
-            ran_out = total is None and not page.jobs
-            is_complete = bool(found) and (reached_total or ran_out)
-            return BoardListing(list(found.values()), is_complete)
+            known = self.found.setdefault(job.source_id, job)
+            if self.merge and known is not job:
+                self.merge(known, job)
+
+    def has_ended(self, page: ListingPage) -> bool:
+        if page.has_next is not None:
+            return not page.has_next
+        return not (page.jobs or page.unusable) or self.has_reached_total()
+
+    def has_reached_total(self) -> bool:
+        counted = self.rows if self.merge else len(self.found) + self.unusable
+        # A total of 0 beside jobs is wrong, so it proves nothing.
+        return bool(self.total) and counted >= self.total
+
+    def is_complete(self, last_page: ListingPage) -> bool:
+        if not self.found or (self.every_row_required and self.unusable):
+            return False
+        if last_page.has_next is None:
+            ran_out = self.total is None and not (last_page.jobs or last_page.unusable)
+            return ran_out or self.has_reached_total()
+        counted = self.rows if self.merge else len(self.found) + self.unusable
+        return counted >= max(self.total or 0, self.rows)
+
+    def listing(self, *, is_complete: bool) -> BoardListing:
+        return BoardListing(list(self.found.values()), is_complete)
 
 
-def parse_rows(rows: list, parse_job: Callable[[Any], ListedJob], board: Board) -> list[ListedJob]:
+def split_rows(
+    rows: list, parse_job: Callable[[Any], ListedJob], board: Board
+) -> tuple[list[ListedJob], list]:
+    """The jobs the rows give, and the rows that give none."""
     jobs = []
+    bad_rows = []
     for row in rows:
         try:
             jobs.append(check_job(parse_job(row)))
-        except (ValueError, TypeError, KeyError, AttributeError) as error:
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError) as error:
             log_skipped_job(board, describe_row(row), error)
-    return jobs
+            bad_rows.append(row)
+    return jobs, bad_rows
 
 
 def check_job(job: ListedJob) -> ListedJob:

@@ -1,0 +1,35 @@
+{
+  "meta": { "totalNumber": 2, "startSequence": 1 },
+  "jobRequisitions": [
+    {
+      "itemID": "9201819960179_233",
+      "requisitionTitle": "Teller",
+      "postDate": "2026-11-19T02:56:00",
+      "payGradeRange": {
+        "minimumRate": { "amountValue": 60000.0, "currencyCode": "USD" },
+        "maximumRate": { "amountValue": 65000.0, "currencyCode": "USD" }
+      },
+      "customFieldGroup": {
+        "codeFields": [
+          { "nameCode": { "codeValue": "SalaryType" }, "shortName": "Annually" }
+        ]
+      },
+      "requisitionLocations": [
+        {
+          "address": { "cityName": "Athens", "countrySubdivisionLevel1": { "codeValue": "TX" } },
+          "nameCode": { "shortName": "ATHENS, Athens, TX, US" }
+        }
+      ]
+    },
+    {
+      "itemID": "9202011519122_53",
+      "requisitionTitle": "Standards Administrator",
+      "requisitionLocations": [
+        {
+          "address": { "cityName": "", "countrySubdivisionLevel1": { "codeValue": "" } },
+          "nameCode": { "shortName": "Remote - DC Area, US" }
+        }
+      ]
+    }
+  ]
+}

@@ -19,7 +19,6 @@ class HttpClient:
     def __init__(self) -> None:
         # "safe" refuses a redirect to an internal address.
         self._session = AsyncSession(
-            impersonate="chrome",
             timeout=(10, 30),
             max_clients=MAX_CONNECTIONS,
             allow_redirects="safe",
@@ -52,6 +51,7 @@ class HttpClient:
         return response.json()
 
     async def request(self, method: str, url: str, **kwargs: Any) -> Response:
+        kwargs.setdefault("impersonate", "chrome")
         for attempt in range(len(RETRY_DELAYS) + 1):
             response = await self._attempt_request(method, url, attempt, kwargs)
             if response is None:

@@ -2,20 +2,31 @@ import re
 from functools import partial
 from urllib.parse import quote
 
-from app.scrapers.base import Board, BoardError, BoardListing, JobGone, JobPosting, ListedJob
+from app.scrapers.base import Board, BoardListing, JobGone, JobPosting, ListedJob
 from app.scrapers.http import HttpClient
-from app.scrapers.platforms.fields import parse_country_codes, parse_remote, read_source_id
+from app.scrapers.platforms.fields import (
+    parse_country_codes,
+    parse_remote,
+    read_source_id,
+    require_description,
+)
 from app.scrapers.platforms.listings import (
     ListingPage,
-    parse_rows,
+    build_page,
     read_rows,
     read_total,
     walk_pages,
 )
-from app.scrapers.platforms.requesting import board_origin, fetch_json, fetch_posting_page
+from app.scrapers.platforms.requesting import (
+    board_origin,
+    fetch_json,
+    fetch_posting_page,
+    require_match,
+)
 from app.scrapers.text import html_to_text, optional_text, parse_date
 
 PAGE_SIZE = 25
+SITE_NUMBER = re.compile(r"CX(?:_\d+)?")
 DESCRIPTION_FIELDS = (
     "ExternalDescriptionStr",
     "ExternalQualificationsStr",
@@ -27,8 +38,7 @@ class Fetcher:
     description_in_listing = False
 
     async def list_jobs(self, board: Board, http: HttpClient) -> BoardListing:
-        load_page = partial(_load_page, http, board)
-        return await walk_pages(load_page)
+        return await walk_pages(partial(_load_page, http, board), board)
 
     async def fetch_posting(
         self, board: Board, url: str, source_id: str, http: HttpClient
@@ -45,8 +55,7 @@ class Fetcher:
 
 
 def _api_url(board: Board) -> str:
-    if not re.fullmatch(r"CX(?:_\d+)?", board.board_id):
-        raise BoardError(f"Invalid Oracle site number: {board.board_id}")
+    require_match(SITE_NUMBER, board.board_id, "Oracle site number")
     return f"{board_origin(board.host)}/hcmRestApi/resources/latest"
 
 
@@ -65,9 +74,8 @@ async def _load_page(http: HttpClient, board: Board, page: int) -> ListingPage:
     items = read_rows(await fetch_json(http, url), "items", board)
     requisitions = items[0] if items else None
     rows = read_rows(requisitions, "requisitionList", board)
-    jobs = parse_rows(rows, partial(_parse_job, site_url=_site_url(board)), board)
     total = read_total(requisitions, "TotalJobsCount", board)
-    return ListingPage(jobs, total, unusable=len(rows) - len(jobs))
+    return build_page(rows, partial(_parse_job, site_url=_site_url(board)), board, total=total)
 
 
 def _parse_job(row: dict, site_url: str) -> ListedJob:
@@ -89,8 +97,7 @@ def _parse_posting(detail: dict, source_id: str) -> JobPosting:
     for field in DESCRIPTION_FIELDS:
         sections.append(html_to_text(detail.get(field)))
     description = "\n".join(sections).strip()
-    if not description:
-        raise BoardError(f"Missing Oracle description: {source_id}")
+    require_description(description, "Oracle", source_id)
     return JobPosting(
         description,
         posted_at=parse_date(detail.get("ExternalPostedStartDate")),

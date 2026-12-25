@@ -1,0 +1,22 @@
+[
+  {
+    "id": "am9iOjE",
+    "title": "Security Engineer",
+    "departments": [{"id": "1", "name": "Security"}],
+    "location": {"name": "United States"},
+    "location_type": "remote",
+    "absolute_url": "https://jobs.gem.com/acme/am9iOjE",
+    "content": "<p>Defend the network.</p><p>Pay: $150,000 - $180,000</p>",
+    "first_published_at": "2026-12-01T00:00:00Z"
+  },
+  {
+    "id": "am9iOjI",
+    "title": "Designer",
+    "departments": [],
+    "location": null,
+    "offices": [{"location": {"name": "Berlin, Germany"}}],
+    "location_type": "in_office",
+    "absolute_url": "https://jobs.gem.com/acme/am9iOjI",
+    "content": "<p>Draw things.</p>"
+  }
+]

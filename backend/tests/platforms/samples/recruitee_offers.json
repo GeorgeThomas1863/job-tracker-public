@@ -1,0 +1,20 @@
+{
+  "offers": [
+    {
+      "id": 101,
+      "title": "Account Executive",
+      "department": "Sales",
+      "location": "Austin, Texas, United States",
+      "locations": [
+        {"city": "Austin", "state": "Texas", "country": "United States", "country_code": "US"},
+        {"city": "London", "state": "Greater London", "country": "United Kingdom", "country_code": "GB"}
+      ],
+      "remote": false,
+      "description": "<p>Sell things.</p>",
+      "requirements": "<p>Five years.</p>",
+      "salary": {"min": "90000", "max": "110000", "period": "year", "currency": "USD"},
+      "careers_url": "https://careers.acme.com/o/account-executive",
+      "published_at": "2026-12-21 14:58:04 UTC"
+    }
+  ]
+}

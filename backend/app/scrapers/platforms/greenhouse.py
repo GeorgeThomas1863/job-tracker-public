@@ -10,7 +10,7 @@ from app.scrapers.platforms.fields import (
     salary_from_text,
 )
 from app.scrapers.platforms.listings import build_listing, read_rows, read_total
-from app.scrapers.platforms.requesting import fetch_json
+from app.scrapers.platforms.requesting import error_status, fetch_json
 from app.scrapers.text import html_to_text, optional_text, parse_date
 
 HOSTS = ("api.greenhouse.io", "boards-api.greenhouse.io", "boards.eu.greenhouse.io")
@@ -41,7 +41,7 @@ async def fetch_board(board: Board, http: HttpClient) -> dict:
 
 def rank_error(error: Exception) -> int:
     # A block says the most. A 404 says the least: the EU host answers it for every US board.
-    status = getattr(getattr(error.__cause__, "response", None), "status_code", None)
+    status = error_status(error)
     if status in {403, 429}:
         return 2
     return 0 if status == 404 else 1

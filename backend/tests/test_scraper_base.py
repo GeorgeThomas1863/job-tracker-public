@@ -84,6 +84,25 @@ async def test_bad_json_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     assert request.await_count == 1
 
 
+async def test_neutral_requests_keep_retries_without_changing_other_requests(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = HttpClient()
+    request = AsyncMock(side_effect=[response(503), response(200), response(200)])
+    monkeypatch.setattr(client._session, "request", request)
+    monkeypatch.setattr("app.scrapers.http.asyncio.sleep", AsyncMock())
+    async with client:
+        await client.get_text("https://example.com", impersonate=None)
+        await client.get_text("https://example.com")
+    assert client._session.impersonate is None
+    assert client._session.allow_redirects == "safe"
+    assert [call.kwargs["impersonate"] for call in request.await_args_list] == [
+        None,
+        None,
+        "chrome",
+    ]
+
+
 @pytest.mark.parametrize("retry_after", ["120", "-1", "not a delay"])
 async def test_invalid_or_excessive_retry_after_uses_the_normal_delay(
     retry_after: str,

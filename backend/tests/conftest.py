@@ -3,6 +3,7 @@ import os
 import secrets
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from uuid import uuid4
 
 import httpx
@@ -35,7 +36,7 @@ from app.main import create_app
 from app.models import Base
 from app.models.auth import Session, User
 from app.queue import queue_app
-from app.scrapers.registry import FETCHERS
+from app.scrapers import registry
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -112,8 +113,7 @@ async def api_client(settings: Settings) -> AsyncIterator[httpx.AsyncClient]:
 @pytest.fixture
 def use_fetcher(monkeypatch: pytest.MonkeyPatch) -> Callable:
     def replace_every_platform(fake: object) -> None:
-        for module in FETCHERS.values():
-            monkeypatch.setattr(module, "fetcher", fake)
+        monkeypatch.setattr(registry, "import_module", lambda name: SimpleNamespace(fetcher=fake))
 
     return replace_every_platform
 
