@@ -11,6 +11,7 @@ from psycopg import sql
 BACKEND = Path(__file__).resolve().parents[1]
 WORK_DIRECTORY = BACKEND.parent / ".claude" / ".tmp"
 SERVER_URL = "postgresql://postgres@localhost:5433"
+SITE_PASSWORD = "demo-site-password"
 DEFAULT_PORTS = {"http": 80, "https": 443}
 
 
@@ -44,6 +45,7 @@ def write_settings(port: int, app_url: str) -> dict[str, str]:
     values = {
         "DATABASE_URL": f"{SERVER_URL}/{build_database_name(port)}",
         "ANTHROPIC_API_KEY": "not-a-key",
+        "PW": SITE_PASSWORD,
         "AI_MODE": "fake",
         "APP_URL": app_url,
         "FRONTEND_PORT": str(read_url_port(app_url)),

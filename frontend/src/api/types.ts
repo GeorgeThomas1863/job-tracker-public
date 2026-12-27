@@ -100,6 +100,14 @@ export const USERNAME_MAX_LENGTH = 30;
 export const USERNAME_PATTERN = '[A-Za-z0-9_\\-]+';
 export const PASSWORD_MIN_LENGTH = 10;
 
+export interface SitePasswordRequest {
+  password: string;
+}
+
+export interface SiteAccess {
+  has_access: boolean;
+}
+
 export interface User {
   id: string;
   email: string;

@@ -23,7 +23,8 @@ export default defineConfig({
   server: {
     port: FRONTEND_PORT,
     strictPort: true,
-    proxy: { '/api': { target: API_PROXY_TARGET } },
+    // xfwd passes on each visitor's address, which the backend's password limits count by.
+    proxy: { '/api': { target: API_PROXY_TARGET, xfwd: true } },
   },
   test: {
     environment: 'jsdom',

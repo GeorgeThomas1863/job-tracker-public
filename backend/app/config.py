@@ -15,6 +15,7 @@ class Settings(BaseSettings):
 
     database_url: str
     anthropic_api_key: str
+    site_password: str = Field(validation_alias="PW", min_length=1)
     frontend_port: int
     backend_port: int
     app_url: str = Field(default_factory=lambda data: f"http://localhost:{data['frontend_port']}")

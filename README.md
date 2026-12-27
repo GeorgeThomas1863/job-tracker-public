@@ -19,6 +19,7 @@ Required:
 
 - `DATABASE_URL`: the database, written as `postgresql://<user>:<password>@<host>:<port>/<database>`
 - `ANTHROPIC_API_KEY`: your Anthropic key
+- `PW`: the site password. Everyone types it before the login page, and again after 24 hours or a backend restart
 - `FRONTEND_PORT`: port for the web page
 - `BACKEND_PORT`: port for the API
 
@@ -41,7 +42,7 @@ Testing:
 ## First-time setup
 
 1. Create an empty database, in pgAdmin or with `createdb -U postgres job_finder`.
-2. Write the `.env` file with the four required settings.
+2. Write the `.env` file with the five required settings.
 3. Install:
 
        uv sync --project backend
@@ -51,7 +52,7 @@ Testing:
 
        uv run --project backend python -m app.cli init-db
 
-5. Start the backend and frontend (next section), open `http://localhost:<FRONTEND_PORT>` and sign up. Open the verification link that prints in the backend terminal (or arrives by email when SMTP is set).
+5. Start the backend and frontend (next section), open `http://localhost:<FRONTEND_PORT>`, enter the site password and sign up. Open the verification link that prints in the backend terminal (or arrives by email when SMTP is set).
 6. Make yourself the admin:
 
        uv run --project backend python -m app.cli make-admin <your-email>

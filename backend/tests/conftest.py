@@ -23,6 +23,7 @@ os.environ.update(
         "APP_ENV_FILE": "",
         "DATABASE_URL": DATABASE_URL,
         "ANTHROPIC_API_KEY": "test-not-a-key",
+        "PW": "test-site-password",
         "AI_MODE": "fake",
         "FRONTEND_PORT": "5173",
         "BACKEND_PORT": "8000",
@@ -39,6 +40,8 @@ from app.models import Base
 from app.models.auth import Session, User
 from app.queue import queue_app
 from app.scrapers import registry
+from app.site_access.gate import ACCESS_COOKIE
+from app.site_access.tokens import create_access_token
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -104,10 +107,20 @@ async def db_session(database: None) -> AsyncIterator:
 
 
 @pytest.fixture
-async def api_client(settings: Settings) -> AsyncIterator[httpx.AsyncClient]:
+def site_cookies() -> dict[str, str]:
+    return {ACCESS_COOKIE: create_access_token()}
+
+
+@pytest.fixture
+async def api_client(
+    settings: Settings, site_cookies: dict[str, str]
+) -> AsyncIterator[httpx.AsyncClient]:
     transport = httpx.ASGITransport(app=create_app())
     async with httpx.AsyncClient(
-        transport=transport, base_url="http://testserver", headers={"Origin": settings.app_url}
+        transport=transport,
+        base_url="http://testserver",
+        headers={"Origin": settings.app_url},
+        cookies=site_cookies,
     ) as client:
         yield client
 

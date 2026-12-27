@@ -43,6 +43,7 @@ Stop it when done, with the same script and `stop`. If it was already running be
 ## How it fits together
 
 - `backend/main.py` runs two programs, `app.run_api` and `app.run_worker`. If one stops, so does the other.
+- The site password (`PW`, `backend/app/site_access/`) blocks every API path except `/api/health` and `/api/site-access`, before any account check.
 - The worker takes scrape and match tasks from a Procrastinate queue kept in the same PostgreSQL (`backend/app/queue.py`, `tasks.py`).
 - One scraper per platform: `backend/app/scrapers/platforms/<platform>.py`, found by its name in the `Platform` enum. It must expose `fetcher`. Shared helpers sit in the same folder (`requesting.py`, `listings.py`, `fields.py`, `embedded_job.py`, `html_boards.py`).
 - A scraper may report `is_complete` only when every page loaded and the count reaches any total the site gives. A false "complete" closes real jobs.

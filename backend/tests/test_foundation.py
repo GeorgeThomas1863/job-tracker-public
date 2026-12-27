@@ -44,7 +44,7 @@ async def test_matching_origin_reaches_the_route(api_client):
 
 
 @pytest.fixture
-async def protected_client(settings):
+async def protected_client(site_cookies):
     app = create_app()
 
     @app.get("/user")
@@ -68,7 +68,9 @@ async def protected_client(settings):
         return value
 
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://testserver",
+        cookies=site_cookies,
     ) as client:
         yield client
 

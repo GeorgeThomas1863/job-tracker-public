@@ -11,6 +11,7 @@
     "e2e": "playwright test --pass-with-no-tests"
   },
   "dependencies": {
+    "@fontsource-variable/roboto-condensed": "^6.0.1",
     "@tanstack/react-query": "^5.90.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

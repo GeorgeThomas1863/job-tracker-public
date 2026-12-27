@@ -1,5 +1,11 @@
 import { defineConfig } from '@playwright/test';
-import { API_PORT, APP_PORT, APP_URL, SERVE_API_COMMAND } from './e2e/support/env';
+import {
+  API_PORT,
+  APP_PORT,
+  APP_URL,
+  SERVE_API_COMMAND,
+  SITE_ACCESS_FILE,
+} from './e2e/support/env';
 
 const API_URL = `http://127.0.0.1:${API_PORT}`;
 
@@ -9,8 +15,9 @@ export default defineConfig({
   workers: 4,
   expect: { timeout: 10_000 },
   reporter: 'list',
+  globalSetup: './e2e/global-setup.ts',
   globalTeardown: './e2e/global-teardown.ts',
-  use: { baseURL: APP_URL },
+  use: { baseURL: APP_URL, storageState: SITE_ACCESS_FILE },
   webServer: [
     { command: SERVE_API_COMMAND, url: `${API_URL}/api/health`, timeout: 90_000 },
     {

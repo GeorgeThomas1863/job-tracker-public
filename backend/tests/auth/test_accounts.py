@@ -32,11 +32,12 @@ def mailbox(monkeypatch):
 
 
 @pytest.fixture
-async def other_client(settings):
+async def other_client(settings, site_cookies):
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=create_app()),
         base_url="http://testserver",
         headers={"Origin": settings.app_url},
+        cookies=site_cookies,
     ) as client:
         yield client
 
@@ -336,7 +337,9 @@ async def test_verifying_starts_matching_for_a_confirmed_profile(api_client, mai
     assert await db_session.scalar(text("SELECT count(*) FROM procrastinate_jobs")) == 1
 
 
-async def test_forgot_password_answers_before_any_email_is_sent(settings, make_user, monkeypatch):
+async def test_forgot_password_answers_before_any_email_is_sent(
+    settings, site_cookies, make_user, monkeypatch
+):
     await make_user(email="real@example.com")
     events = []
 
@@ -358,6 +361,7 @@ async def test_forgot_password_answers_before_any_email_is_sent(settings, make_u
         transport=httpx.ASGITransport(app=recorded_app),
         base_url="http://testserver",
         headers={"Origin": settings.app_url},
+        cookies=site_cookies,
     ) as client:
         assert (await forgot(client, "real@example.com")).status_code == 204
         assert (await forgot(client, "unknown@example.com")).status_code == 204

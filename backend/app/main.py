@@ -12,15 +12,18 @@ from app.jobs.routes import router as jobs_router
 from app.middleware import BodyLimit, check_origin
 from app.profile.routes import router as profile_router
 from app.queue import queue_app
+from app.site_access.gate import require_site_access
+from app.site_access.routes import router as site_access_router
 
 
 def create_app() -> FastAPI:
     application = FastAPI(lifespan=lifespan)
-    for router in (auth_router, profile_router, jobs_router, admin_router):
+    for router in (site_access_router, auth_router, profile_router, jobs_router, admin_router):
         application.include_router(router, prefix="/api")
     application.add_exception_handler(RequestValidationError, validation_error)
-    # Added first so that it runs inside the origin check.
+    # The last one added runs first: origin check, site password, body limit.
     application.add_middleware(BodyLimit)
+    application.middleware("http")(require_site_access)
     application.middleware("http")(check_origin)
     application.get("/api/health")(health)
     return application
