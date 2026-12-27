@@ -7,10 +7,10 @@ export const ORIGIN_HEADERS = { Origin: APP_URL };
 
 const SERVE_SCRIPT = 'uv run --project ../backend python ../backend/scripts/serve_e2e.py';
 export const SERVE_API_COMMAND = `${SERVE_SCRIPT} --port ${API_PORT} --app-url ${APP_URL}`;
-export const DROP_DATABASE_COMMAND = `${SERVE_SCRIPT} --drop`;
+export const DROP_DATABASE_COMMAND = `${SERVE_SCRIPT} --drop --port ${API_PORT}`;
 
 // Written by serve_e2e.py, which also prints the emailed links there.
-export const API_LOG = new URL('../../../.claude/.tmp/e2e-api.log', import.meta.url);
+export const API_LOG = new URL(`../../../.claude/.tmp/e2e-api-${API_PORT}.log`, import.meta.url);
 
 const SEED_SCRIPT = new URL('../../../backend/scripts/seed_demo.py', import.meta.url);
 export const DEMO_PASSWORD = readDemoPassword();

@@ -3,7 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,7 +15,9 @@ class Settings(BaseSettings):
 
     database_url: str
     anthropic_api_key: str
-    app_url: str = "http://localhost:5173"
+    frontend_port: int
+    backend_port: int
+    app_url: str = Field(default_factory=lambda data: f"http://localhost:{data['frontend_port']}")
     scrape_cron: str = "0 5 * * *"
     user_daily_ai_limit_usd: float = 1.0
     smtp_host: str | None = None

@@ -2,9 +2,8 @@ import argparse
 
 import uvicorn
 
+from app.config import get_settings
 from app.event_loop import run_async
-
-DEFAULT_PORT = 8000
 
 
 def main() -> None:
@@ -14,7 +13,7 @@ def main() -> None:
 
 def parse_port() -> int:
     parser = argparse.ArgumentParser(description="Run the Job Finder API")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--port", type=int, default=get_settings().backend_port)
     return parser.parse_args().port
 
 

@@ -14,9 +14,15 @@ export default defineConfig({
   webServer: [
     { command: SERVE_API_COMMAND, url: `${API_URL}/api/health`, timeout: 90_000 },
     {
-      command: `npm run dev -- --port ${APP_PORT}`,
+      command: 'npm run dev',
       url: APP_URL,
-      env: { API_PROXY_TARGET: API_URL },
+      env: {
+        API_PROXY_TARGET: API_URL,
+        APP_ENV_FILE: '',
+        FRONTEND_PORT: String(APP_PORT),
+        BACKEND_PORT: String(API_PORT),
+        VITE_CACHE_DIR: 'node_modules/.vite-e2e',
+      },
     },
   ],
 });

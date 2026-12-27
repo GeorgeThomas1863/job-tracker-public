@@ -205,3 +205,20 @@ async def test_stalled_jobs_are_retried_after_a_worker_disappears(make_user) -> 
         )
     assert status == "todo"
     assert queue_app.tasks["app.tasks.match"]
+
+
+def test_ports_come_from_the_settings_file(tmp_path, monkeypatch):
+    settings_file = tmp_path / "settings.txt"
+    settings_file.write_text("FRONTEND_PORT=5999\nBACKEND_PORT=8999\n", encoding="utf-8")
+    for name in ("FRONTEND_PORT", "BACKEND_PORT", "APP_URL"):
+        monkeypatch.delenv(name, raising=False)
+    settings = Settings(_env_file=settings_file)
+    assert settings.backend_port == 8999
+    assert settings.app_url == "http://localhost:5999"
+
+
+@pytest.mark.parametrize("name", ["FRONTEND_PORT", "BACKEND_PORT"])
+def test_a_missing_port_is_an_error(name, monkeypatch):
+    monkeypatch.delenv(name)
+    with pytest.raises(ValueError, match=name.lower()):
+        Settings(_env_file=None)

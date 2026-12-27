@@ -1,6 +1,6 @@
 # Frontend foundation
 
-Run `npm ci`, `npm run check`, and `npm run build` from this directory. Use Node 22.12 or newer. `npm run dev` uses port 5173 and fails if it is occupied. `/api` goes to `http://localhost:8000`; set the process environment variable `API_PROXY_TARGET` to change the target. Vite does not load environment files. The proxy preserves the browser's Origin header.
+Run `npm ci`, `npm run check`, and `npm run build` from this directory. Use Node 22.12 or newer. `npm run dev` uses `FRONTEND_PORT` and fails if it is occupied. `/api` goes to `BACKEND_PORT` on localhost; set the process environment variable `API_PROXY_TARGET` to change the whole target. `vite.config.ts` takes only these two ports from the project's `.env` (or the file in `APP_ENV_FILE`); nothing from that file reaches the browser code. Both ports are required: `dev`, `build` and the tests in `check` stop with an error if either is missing. The proxy preserves the browser's Origin header.
 
 `check` checks types, lints, and runs only `src/**/*.test.ts` and `src/**/*.test.tsx`. Browser tests belong in `e2e/` and run separately with `npm run e2e`. The browser script succeeds when no browser tests exist. Install the Playwright browser before adding browser tests.
 

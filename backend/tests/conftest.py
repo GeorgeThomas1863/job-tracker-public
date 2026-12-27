@@ -24,6 +24,8 @@ os.environ.update(
         "DATABASE_URL": DATABASE_URL,
         "ANTHROPIC_API_KEY": "test-not-a-key",
         "AI_MODE": "fake",
+        "FRONTEND_PORT": "5173",
+        "BACKEND_PORT": "8000",
     }
 )
 

@@ -50,3 +50,12 @@ slugs.json
 .idea/
 .DS_Store
 Thumbs.db
+.vscode/
+
+# Everything local to Claude Code
+.claude/
+CLAUDE.local.md
+
+# Database dumps
+*.sql
+*.dump
