@@ -4,6 +4,8 @@
 .local.env
 .env.example
 
+docs/*
+
 .claude/pics/*
 .claude/.tmp/
 .claude/.pics/
@@ -23,6 +25,7 @@ coverage/
 playwright-report/
 test-results/
 .claude/worktrees/
+.playwright-mcp/
 .Codex/.tmp/
 .Codex/.pics/
 *.tsbuildinfo
@@ -36,6 +39,7 @@ slugs.json
 
 # Keys, logs and local databases
 .envrc
+*.env
 *.pem
 *.key
 *.log

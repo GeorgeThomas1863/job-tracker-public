@@ -25,7 +25,7 @@ Optional:
 - `APP_URL`: the address users open, default `http://localhost:5173`. Saving or signing up fails from any other address
 - `SCRAPE_CRON`: when the daily scrape runs, in UTC, default 05:00
 - `USER_DAILY_AI_LIMIT_USD`: AI spend allowed per user per day, default 1.00
-- `SMTP_HOST`: mail server. Without it, emails print in the API terminal
+- `SMTP_HOST`: mail server. Without it, emails print in the backend terminal
 - `SMTP_PORT`: mail server port, default 587
 - `SMTP_USER`: mail account name
 - `SMTP_PASSWORD`: mail account password
@@ -49,7 +49,7 @@ Testing:
 
        uv run --project backend python -m app.cli init-db
 
-5. Start the three programs (next section), open http://localhost:5173 and sign up. Open the verification link that prints in the API terminal (or arrives by email when SMTP is set).
+5. Start the backend and frontend (next section), open http://localhost:5173 and sign up. Open the verification link that prints in the backend terminal (or arrives by email when SMTP is set).
 6. Make yourself the admin:
 
        uv run --project backend python -m app.cli make-admin <your-email>
@@ -62,11 +62,10 @@ Testing:
 
 Run each in its own terminal, then open http://localhost:5173.
 
-    uv run --project backend python -m app.run_api
-    uv run --project backend python -m app.run_worker
+    uv run --project backend backend/main.py
     npm --prefix frontend run dev
 
-The worker does the scraping and scoring. Nothing is scored while it is stopped.
+The backend command starts the API and the worker, which does the scraping and scoring. If either one crashes, both stop.
 
 ## Check the AI and a company board
 
