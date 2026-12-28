@@ -1,15 +1,17 @@
 from datetime import datetime
 from typing import Annotated, Self
 
-import pycountry
 from pydantic import Field, field_validator, model_validator
 
 from app.enums import SeniorityLevel
-from app.models.profile import DEFAULT_CURRENCY, DEFAULT_POSTING_AGE_DAYS, MAX_POSTING_AGE_DAYS
+from app.models.search_fields import (
+    DEFAULT_CURRENCY,
+    DEFAULT_POSTING_AGE_DAYS,
+    MAX_POSTING_AGE_DAYS,
+)
 from app.schemas.common import CountInt, Schema
 
 ProfileText = Annotated[str, Field(max_length=4000)]
-CountryCode = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
 MAX_ENTRIES = 50
 MAX_ENTRY_LENGTH = 100
 TEXT_LIST_FIELDS = (
@@ -26,7 +28,6 @@ class ProfileFields(Schema):
     target_titles: list[str] = Field(default_factory=list)
     title_keywords: list[str] = Field(default_factory=list)
     excluded_title_words: list[str] = Field(default_factory=list)
-    countries: list[CountryCode] = Field(default_factory=list, max_length=250)
     remote_only: bool = False
     max_posting_age_days: int = Field(
         default=DEFAULT_POSTING_AGE_DAYS, ge=1, le=MAX_POSTING_AGE_DAYS
@@ -43,14 +44,6 @@ class ProfileFields(Schema):
     salary_min: CountInt | None = None
     salary_target: CountInt | None = None
     salary_currency: str = Field(default=DEFAULT_CURRENCY, pattern=r"^[A-Z]{3}$")
-
-    @field_validator("countries")
-    @classmethod
-    def require_known_countries(cls, values: list[str]) -> list[str]:
-        for value in values:
-            if pycountry.countries.get(alpha_2=value) is None:
-                raise ValueError(f"countries contains an unknown country code: {value}")
-        return values
 
 
 class ProfileUpdate(ProfileFields):
@@ -72,6 +65,8 @@ class ProfileUpdate(ProfileFields):
 
 
 class Profile(ProfileFields):
+    preset_id: int | None = None
+    version: int = 0
     has_resume: bool = False
     confirmed_at: datetime | None = None
     updated_at: datetime | None = None

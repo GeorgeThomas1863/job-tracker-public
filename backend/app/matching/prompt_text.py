@@ -42,7 +42,7 @@ def _profile_text(profile: Profile) -> str:
             "Wants": profile.wants,
             "Does not want": profile.avoids,
             "Home location": profile.home_location,
-            "Countries": _joined(profile.countries),
+            "Country": "United States",
             "Work arrangement": "Remote only" if profile.remote_only else None,
             "Minimum yearly salary": _salary(profile.salary_min, profile.salary_currency),
             "Target yearly salary": _salary(profile.salary_target, profile.salary_currency),

@@ -26,8 +26,7 @@ playwright-report/
 test-results/
 .claude/worktrees/
 .playwright-mcp/
-.Codex/.tmp/
-.Codex/.pics/
+.Codex/
 *.tsbuildinfo
 .vite/
 .mypy_cache/
@@ -36,6 +35,7 @@ test-results/
 .claude/specs/
 .claude/settings.local.json
 slugs.json
+backend/app/presets/starter_presets.json
 
 # Keys, logs and local databases
 .envrc

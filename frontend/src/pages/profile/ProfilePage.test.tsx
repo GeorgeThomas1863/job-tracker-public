@@ -29,6 +29,7 @@ async function openProfile({
   const fetch = fakeApi([
     { path: '/api/auth/me', body: { ...USER, is_verified: isVerified } },
     { path: '/api/profile', body: profile },
+    { path: '/api/presets', body: [] },
     ...replies,
   ]);
   const app = renderApp(
@@ -42,8 +43,13 @@ async function openProfile({
     </>,
     { route: '/profile' },
   );
+  if (!profile.confirmed_at) await startOwnProfile(app.user);
   await screen.findByRole('group', { name: 'Jobs you want' });
   return { ...app, fetch };
+}
+
+async function startOwnProfile(user: ReturnType<typeof renderApp>['user']) {
+  await user.click(await screen.findByRole('button', { name: 'Create my own profile' }));
 }
 
 async function openResume(user: ReturnType<typeof renderApp>['user']) {
@@ -79,17 +85,18 @@ test('a refused save shows the server reason', async () => {
     path: '/api/profile',
     method: 'PUT',
     status: 422,
-    body: { detail: 'countries contains an unknown country code' },
+    body: { detail: 'salary_currency must be a currency code' },
   };
   const { user } = await openProfile({ profile: CONFIRMED, replies: [refusal] });
   await user.click(screen.getByRole('button', { name: 'Save changes' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('unknown country code');
+  expect(await screen.findByRole('alert')).toHaveTextContent('must be a currency code');
 });
 
 test('a profile that cannot be loaded says why', async () => {
   fakeApi([
     { path: '/api/auth/me', body: USER },
     { path: '/api/profile', status: 500, body: { detail: 'Service unavailable' } },
+    { path: '/api/presets', body: [] },
   ]);
   renderApp(<ProfilePage />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Service unavailable');
@@ -113,7 +120,7 @@ test('a resume draft fills empty fields, keeps typed ones and lists what it fill
     ...EMPTY_PROFILE,
     target_titles: ['Nurse'],
     summary: 'Drafted summary.',
-    countries: ['CA'],
+    skills: ['Triage'],
   };
   const { user } = await openProfile({
     replies: [
@@ -126,10 +133,10 @@ test('a resume draft fills empty fields, keeps typed ones and lists what it fill
   await user.type(screen.getByLabelText('Or paste resume text'), 'Resume of a nurse');
   await user.click(screen.getByRole('button', { name: 'Fill in empty fields' }));
   expect(
-    await screen.findByText('Filled in: Target titles, Countries. Check them, then save.'),
+    await screen.findByText('Filled in: Target titles, Skills. Check them, then save.'),
   ).toBeVisible();
   expect(screen.getByLabelText('Summary')).toHaveValue('My own summary.');
-  expect(screen.getByRole('button', { name: 'Remove Canada' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Remove Triage' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Delete resume text' }));
   expect(screen.queryByRole('button', { name: 'Delete resume text' })).not.toBeInTheDocument();
 });
@@ -146,18 +153,6 @@ test('a resume that cannot be read is explained', async () => {
   await user.type(screen.getByLabelText('Or paste resume text'), 'x');
   await user.click(screen.getByRole('button', { name: 'Fill in empty fields' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('No text found in that file');
-});
-
-test('countries are found by name and stored as codes', async () => {
-  const { user, fetch } = await openProfile({
-    profile: CONFIRMED,
-    replies: [{ path: '/api/profile', method: 'PUT', body: CONFIRMED }],
-  });
-  await user.type(screen.getByLabelText('Countries'), 'germ');
-  await user.click(screen.getByRole('button', { name: 'Germany' }));
-  await user.click(screen.getByRole('button', { name: 'Save changes' }));
-  await screen.findByText(/Profile saved/);
-  expect(readSentBody(fetch, 'PUT')).toMatchObject({ countries: ['DE'] });
 });
 
 test('leaving with unsaved changes asks first', async () => {
@@ -177,6 +172,7 @@ test('the browser Back button asks before dropping unsaved changes', async () =>
   const { user, router } = await openProfile();
   await user.click(screen.getByRole('link', { name: 'Jobs' }));
   await user.click(screen.getByRole('link', { name: 'Profile' }));
+  await startOwnProfile(user);
   await user.type(await screen.findByLabelText('Summary'), 'Not saved yet');
   await act(() => router.navigate(-1));
   expect(screen.getByLabelText('Summary')).toHaveValue('Not saved yet');

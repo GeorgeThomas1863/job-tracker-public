@@ -11,6 +11,7 @@ from app.models.base import utc_now
 from app.models.jobs import IS_OPEN, Job
 from app.models.matching import NOT_HIDDEN, UserJob
 from app.models.profile import Profile as ProfileRow
+from app.presets.service import lock_preset
 from app.profile.draft import draft_profile, single_draft
 from app.profile.resume_text import read_resume
 from app.queue import defer_match
@@ -25,12 +26,19 @@ async def get_profile(session: AsyncSession, user_id: UUID) -> Profile:
 async def save_profile(session: AsyncSession, user: User, fields: ProfileUpdate) -> Profile:
     row = await _lock_profile(session, user.id)
     is_first_confirmation = row.confirmed_at is None
-    for name, value in fields.model_dump(mode="json").items():
-        setattr(row, name, value)
-    row.version += 1
-    row.confirmed_at = row.confirmed_at or utc_now()
+    _confirm_fields(row, fields, preset_id=None)
     await session.commit()
     if is_first_confirmation and user.verified_at is not None:
+        await defer_match(user.id)
+    return _to_profile(row)
+
+
+async def choose_preset(session: AsyncSession, user: User, preset_id: int) -> Profile:
+    preset = await lock_preset(session, preset_id)
+    row = await _lock_profile(session, user.id)
+    _confirm_fields(row, ProfileFields.model_validate(preset), preset_id)
+    await session.commit()
+    if user.verified_at is not None:
         await defer_match(user.id)
     return _to_profile(row)
 
@@ -66,6 +74,14 @@ async def rescore_matches(session: AsyncSession, user_id: UUID) -> int:
 async def _lock_profile(session: AsyncSession, user_id: UUID) -> ProfileRow:
     await session.execute(insert(ProfileRow).values(user_id=user_id).on_conflict_do_nothing())
     return await session.get_one(ProfileRow, user_id, with_for_update=True)
+
+
+def _confirm_fields(row: ProfileRow, fields: ProfileFields, preset_id: int | None) -> None:
+    for name, value in fields.model_dump(mode="json").items():
+        setattr(row, name, value)
+    row.preset_id = preset_id
+    row.version += 1
+    row.confirmed_at = row.confirmed_at or utc_now()
 
 
 async def _queue_open_matches(session: AsyncSession, user_id: UUID) -> int:

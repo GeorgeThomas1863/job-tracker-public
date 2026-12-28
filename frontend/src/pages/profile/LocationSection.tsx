@@ -1,7 +1,6 @@
 import { PROFILE_TEXT_MAX_LENGTH } from '../../api/types';
 import { Checkbox } from '../../components/Checkbox';
 import { TextField } from '../../components/TextField';
-import CountryPicker from './CountryPicker';
 import { FIELD_LABELS } from './profileValues';
 import type { SectionProps } from './useProfileForm';
 
@@ -9,11 +8,6 @@ export default function LocationSection({ values, setField }: SectionProps) {
   return (
     <fieldset>
       <legend>Where</legend>
-      <CountryPicker
-        label={FIELD_LABELS.countries}
-        chosen={values.countries}
-        onChange={(codes) => setField('countries', codes)}
-      />
       <Checkbox
         label={FIELD_LABELS.remote_only}
         checked={values.remote_only}

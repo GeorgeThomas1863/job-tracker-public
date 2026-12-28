@@ -34,6 +34,24 @@ async def test_every_page_of_requisitions_is_listed() -> None:
     assert first.posted_at == datetime(2026, 12, 20, tzinfo=UTC)
 
 
+async def test_a_us_second_location_counts_as_a_country_of_the_job() -> None:
+    rows = requisitions(1, 1)
+    rows[0] |= {
+        "PrimaryLocation": "LONDON, United Kingdom",
+        "PrimaryLocationCountry": "GB",
+        "secondaryLocations": [
+            {"Name": "Austin, TX, United States", "CountryCode": "US"},
+            {"Name": "BRNO, Czech Republic", "CountryCode": "CZ"},
+        ],
+    }
+    answer = reply({"items": [{"TotalJobsCount": 1, "requisitionList": rows}]})
+    async with fake_site(lambda *args, **kwargs: answer) as http:
+        listing = await oracle.fetcher.list_jobs(BOARD, http)
+    job = listing.jobs[0]
+    assert job.country_codes == ["GB", "US", "CZ"]
+    assert job.location == "LONDON, United Kingdom; Austin, TX, United States; BRNO, Czech Republic"
+
+
 async def test_a_row_without_a_title_is_skipped_and_the_rest_are_listed() -> None:
     rows = requisitions(1, 2)
     del rows[0]["Title"]

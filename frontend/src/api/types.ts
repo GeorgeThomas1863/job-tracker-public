@@ -141,7 +141,6 @@ export interface ProfileFields {
   target_titles: string[];
   title_keywords: string[];
   excluded_title_words: string[];
-  countries: string[];
   remote_only: boolean;
   max_posting_age_days: number;
   avoided_companies: string[];
@@ -157,7 +156,13 @@ export interface ProfileFields {
   salary_target: number | null;
   salary_currency: string;
 }
+export interface Preset extends ProfileFields {
+  id: number;
+  name: string;
+}
 export interface Profile extends ProfileFields {
+  preset_id: number | null;
+  version: number;
   has_resume: boolean;
   confirmed_at: string | null;
   updated_at: string | null;

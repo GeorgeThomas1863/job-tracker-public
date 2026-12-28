@@ -1,6 +1,6 @@
 # Job Finder
 
-A job list for a small group. Each user signs up, describes the work he or she wants, and sees a private, scored list. Everyone shares one pool of jobs scraped from company boards.
+A job list for a small group. Each user signs up, picks a preset or describes the work he or she wants, and sees a private, scored list. Everyone shares one pool of jobs scraped from company boards. It holds US jobs, remote jobs, and jobs whose country is not clear.
 
 Run every command below from the project folder.
 
@@ -69,6 +69,12 @@ Run each in its own terminal, then open `http://localhost:<FRONTEND_PORT>`. Rest
     npm --prefix frontend run dev
 
 The backend command starts the API and the worker, which does the scraping and scoring. If either one crashes, both stop.
+
+## Presets
+
+A preset is a ready-made profile. A new user can pick one and skip the profile form. Presets are shared: anyone can edit one on the Profile page, and the edit applies to everyone who uses it.
+
+To add a preset, add an entry to `backend/app/presets/starter_presets.json`, then run `init-db` again. The entry needs a `name` and at least one of `target_titles` or `title_keywords`. `init-db` only adds presets the database lacks, so it never undoes edits made in the app.
 
 ## Check the AI and a company board
 

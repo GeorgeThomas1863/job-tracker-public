@@ -1,56 +1,23 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, Text, func
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import DateTime, ForeignKey, Integer, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.enums import SeniorityLevel
 from app.models.auth import NOT_DISABLED, User
-from app.models.base import Base, sql_values, utc_now
-
-DEFAULT_POSTING_AGE_DAYS = 90
-MAX_POSTING_AGE_DAYS = 365
-DEFAULT_CURRENCY = "USD"
+from app.models.base import Base, utc_now
+from app.models.search_fields import SearchFields, search_field_checks
 
 
-class Profile(Base):
+class Profile(SearchFields, Base):
     __tablename__ = "profiles"
 
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    target_titles: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
-    title_keywords: Mapped[list[str]] = mapped_column(
-        ARRAY(Text), default=list, server_default="{}"
-    )
-    excluded_title_words: Mapped[list[str]] = mapped_column(
-        ARRAY(Text), default=list, server_default="{}"
-    )
-    countries: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
-    remote_only: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
-    max_posting_age_days: Mapped[int] = mapped_column(
-        Integer, default=DEFAULT_POSTING_AGE_DAYS, server_default=str(DEFAULT_POSTING_AGE_DAYS)
-    )
-    avoided_companies: Mapped[list[str]] = mapped_column(
-        ARRAY(Text), default=list, server_default="{}"
-    )
-    preferred_industries: Mapped[list[str]] = mapped_column(
-        ARRAY(Text), default=list, server_default="{}"
-    )
-    skills: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
-    seniority_levels: Mapped[list[str]] = mapped_column(
-        ARRAY(Text), default=list, server_default="{}"
-    )
-    years_experience: Mapped[int | None] = mapped_column(Integer)
-    summary: Mapped[str | None] = mapped_column(Text)
-    wants: Mapped[str | None] = mapped_column(Text)
-    avoids: Mapped[str | None] = mapped_column(Text)
-    home_location: Mapped[str | None] = mapped_column(Text)
-    salary_min: Mapped[int | None] = mapped_column(Integer)
-    salary_target: Mapped[int | None] = mapped_column(Integer)
-    salary_currency: Mapped[str] = mapped_column(
-        Text, default=DEFAULT_CURRENCY, server_default=DEFAULT_CURRENCY
+    # Set while the user follows a shared preset, whose values are copied into this row.
+    preset_id: Mapped[int | None] = mapped_column(
+        ForeignKey("presets.id", ondelete="SET NULL"), index=True
     )
     resume_text: Mapped[str | None] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
@@ -59,17 +26,7 @@ class Profile(Base):
         DateTime(timezone=True), default=utc_now, onupdate=utc_now, server_default=func.now()
     )
 
-    __table_args__ = (
-        CheckConstraint(
-            f"max_posting_age_days BETWEEN 1 AND {MAX_POSTING_AGE_DAYS}", name="posting_age_range"
-        ),
-        CheckConstraint("years_experience >= 0", name="experience_nonnegative"),
-        CheckConstraint("salary_min >= 0 AND salary_target >= 0", name="salary_nonnegative"),
-        CheckConstraint(
-            f"seniority_levels <@ ARRAY[{sql_values(SeniorityLevel)}]::text[]",
-            name="seniority_values",
-        ),
-    )
+    __table_args__ = search_field_checks()
 
 
 CONFIRMED_PROFILE = Profile.confirmed_at.is_not(None)

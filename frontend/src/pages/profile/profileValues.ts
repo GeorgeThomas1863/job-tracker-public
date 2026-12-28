@@ -17,7 +17,6 @@ export const FIELD_LABELS: Record<ProfileField, string> = {
   title_keywords: 'Title keywords',
   excluded_title_words: 'Words to exclude',
   seniority_levels: 'Seniority',
-  countries: 'Countries',
   remote_only: 'Remote jobs only',
   home_location: 'Home location',
   salary_min: 'Minimum yearly pay',

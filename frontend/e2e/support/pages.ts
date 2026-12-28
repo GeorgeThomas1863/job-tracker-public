@@ -13,6 +13,10 @@ export async function submitLogin(page: Page, identifier: string, password: stri
   await page.getByRole('button', { name: 'Log in' }).click();
 }
 
+export async function createOwnProfile(page: Page) {
+  await page.getByRole('button', { name: 'Create my own profile' }).click();
+}
+
 export async function addWord(page: Page, field: string, word: string) {
   const input = page.getByLabel(field, { exact: true });
   await input.fill(word);

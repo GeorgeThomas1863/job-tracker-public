@@ -70,14 +70,14 @@ async def test_excluded_words_match_whole_words_only(
     assert await search("nurse", excluded_title_words=[word]) == {wanted.id}
 
 
-async def test_countries_keep_chosen_unknown_and_remote_jobs(search, add_job) -> None:
-    chosen = await add_job(country_codes=["US", "CA"])
+async def test_only_us_unknown_and_remote_jobs_are_found(search, add_job) -> None:
+    in_us = await add_job(country_codes=["US", "CA"])
+    in_territory = await add_job(country_codes=["PR"])
     unknown = await add_job(country_codes=[])
     remote = await add_job(country_codes=["DE"], is_remote=True)
-    abroad = await add_job(country_codes=["DE"])
+    await add_job(country_codes=["DE"])
 
-    assert await search("nurse", countries=["US"]) == {chosen.id, unknown.id, remote.id}
-    assert abroad.id in await search("nurse")
+    assert await search("nurse") == {in_us.id, in_territory.id, unknown.id, remote.id}
 
 
 async def test_remote_only_keeps_remote_and_unknown(search, add_job) -> None:

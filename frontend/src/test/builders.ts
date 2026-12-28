@@ -23,7 +23,6 @@ export const EMPTY_PROFILE: Profile = {
   target_titles: [],
   title_keywords: [],
   excluded_title_words: [],
-  countries: [],
   remote_only: false,
   max_posting_age_days: DEFAULT_MAX_POSTING_AGE_DAYS,
   avoided_companies: [],
@@ -38,9 +37,16 @@ export const EMPTY_PROFILE: Profile = {
   salary_min: null,
   salary_target: null,
   salary_currency: DEFAULT_SALARY_CURRENCY,
+  preset_id: null,
+  version: 0,
   has_resume: false,
   confirmed_at: null,
   updated_at: null,
+};
+
+export const CONFIRMED_PROFILE: Profile = {
+  ...EMPTY_PROFILE,
+  confirmed_at: '2026-12-20T10:00:00Z',
 };
 
 export function makeUser(changes: Partial<User> = {}): User {

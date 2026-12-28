@@ -14,12 +14,6 @@ def test_profile_confirmation_requires_a_real_search_term() -> None:
     assert ProfileFields().target_titles == []
 
 
-@pytest.mark.parametrize("countries", [["us"], ["ZZ"], ["USA"]])
-def test_profile_rejects_invalid_country_codes(countries: list[str]) -> None:
-    with pytest.raises(ValidationError):
-        ProfileFields(countries=countries)
-
-
 @pytest.mark.parametrize(
     ("field", "too_many"),
     [("role_fit", 51), ("salary", 21), ("company", 11), ("location", 11), ("seniority", 11)],

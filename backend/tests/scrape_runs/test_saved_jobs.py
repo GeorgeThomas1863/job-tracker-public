@@ -120,6 +120,41 @@ async def test_location_text_fills_country_and_remote(
     assert (job.country_codes, job.is_remote) == (["US"], True)
 
 
+async def test_only_us_unknown_and_remote_jobs_are_saved(
+    fetcher, make_company: Callable, make_listing: Callable, scrape: Callable
+) -> None:
+    await make_company("acme")
+    listing = make_listing("us", "unknown", "remote abroad", "both", "abroad")
+    places = ("Austin, TX", None, "Remote - Germany", "New York, NY; London, UK", "Berlin, Germany")
+    for job, place in zip(listing.jobs, places, strict=True):
+        job.location = place
+    fetcher.listings["acme"] = listing
+    run = await scrape()
+    assert set(await read_jobs()) == {"us", "unknown", "remote abroad", "both"}
+    assert (run.jobs_found, run.jobs_new) == (5, 4)
+
+
+async def test_a_board_with_only_jobs_abroad_saves_nothing(
+    fetcher, make_company: Callable, make_listing: Callable, scrape: Callable
+) -> None:
+    await make_company("acme")
+    fetcher.listings["acme"] = make_listing("1", location="Berlin, Germany")
+    run = await scrape()
+    assert (run.boards_failed, run.jobs_new, await read_jobs()) == (0, 0, {})
+
+
+async def test_a_saved_job_that_moves_abroad_gets_its_new_country(
+    fetcher, make_company: Callable, make_listing: Callable, scrape: Callable
+) -> None:
+    await make_company("acme")
+    fetcher.listings["acme"] = make_listing("1", location="Austin, TX")
+    await scrape()
+    fetcher.listings["acme"] = make_listing("1", location="Berlin, Germany")
+    run = await scrape()
+    assert (await read_jobs())["1"].country_codes == ["DE"]
+    assert run.jobs_new == 0
+
+
 async def test_one_job_with_an_unsafe_link_is_left_out(
     fetcher, make_company: Callable, make_listing: Callable, scrape: Callable
 ) -> None:

@@ -10,7 +10,7 @@ from app.enums import MatchState
 from app.matching.records import queued_values
 from app.models.base import utc_now
 from app.models.companies import Company
-from app.models.jobs import IS_OPEN, POSTING_DATE, Job
+from app.models.jobs import IS_OPEN, IS_US_OR_REMOTE, POSTING_DATE, Job
 from app.models.matching import UserJob
 from app.models.profile import Profile
 
@@ -48,13 +48,12 @@ def _search_conditions(profile: Profile) -> list[ColumnElement]:
     oldest = utc_now() - timedelta(days=profile.max_posting_age_days)
     conditions = [
         IS_OPEN,
+        IS_US_OR_REMOTE,
         _title_condition([*profile.target_titles, *profile.title_keywords]),
         POSTING_DATE >= oldest,
     ]
     if profile.excluded_title_words:
         conditions.append(~_whole_word_condition(profile.excluded_title_words))
-    if profile.countries:
-        conditions.append(_country_condition(profile.countries))
     if profile.remote_only:
         conditions.append(or_(Job.is_remote.is_(True), Job.is_remote.is_(None)))
     if profile.avoided_companies:
@@ -78,11 +77,3 @@ def _whole_word_condition(words: list[str]) -> ColumnElement:
     alternatives = "|".join(re.escape(word) for word in words)
     # Lookarounds rather than \y, which fails beside words such as "C++" or ".NET".
     return Job.title.regexp_match(rf"(?<!\w)(?:{alternatives})(?!\w)", flags="i")
-
-
-def _country_condition(countries: list[str]) -> ColumnElement:
-    return or_(
-        Job.country_codes.overlap(countries),
-        func.cardinality(Job.country_codes) == 0,
-        Job.is_remote.is_(True),
-    )

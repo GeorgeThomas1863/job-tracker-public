@@ -10,12 +10,16 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    or_,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.enums import DescriptionState
 from app.models.base import Base, EnumText, enum_check, utc_now
+
+# The United States and its territories, which job sites also list under their own codes.
+US_COUNTRY_CODES = ("US", "PR", "GU", "VI", "AS", "MP")
 
 
 class Job(Base):
@@ -69,6 +73,11 @@ class Job(Base):
 
 
 IS_OPEN = Job.closed_at.is_(None)
+IS_US_OR_REMOTE = or_(
+    Job.country_codes.overlap(US_COUNTRY_CODES),
+    func.cardinality(Job.country_codes) == 0,
+    Job.is_remote.is_(True),
+)
 # A job with no posting date counts from the day it was first seen.
 POSTING_DATE = func.coalesce(Job.posted_at, Job.first_seen_at)
 Index("ix_jobs_open_recent", POSTING_DATE.desc(), postgresql_where=IS_OPEN)

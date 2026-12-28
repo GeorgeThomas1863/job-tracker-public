@@ -84,7 +84,6 @@ async def test_lists_are_trimmed_and_repeats_dropped(api_client, user, queue) ->
         {"target_titles": [" "]},
         {"target_titles": ["Nurse"], "skills": ["x" * 101]},
         {"target_titles": ["Nurse"], "skills": [str(number) for number in range(51)]},
-        {"target_titles": ["Nurse"], "countries": ["ZZ"]},
     ],
 )
 async def test_invalid_profiles_are_rejected(api_client, user, fields) -> None:
@@ -240,7 +239,6 @@ async def test_the_ai_provider_reason_is_not_shown(api_client, user, monkeypatch
         {"summary": "a\x00b"},
         {"skills": ["a\x00b"]},
         {"salary_currency": "DOLLARS"},
-        {"countries": ["US"] * 251},
     ],
 )
 async def test_values_the_database_cannot_hold_are_refused(api_client, user, fields) -> None:

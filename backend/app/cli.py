@@ -14,6 +14,7 @@ from app.enums import Platform
 from app.event_loop import run_async
 from app.matching.check import check_ai
 from app.models.auth import User, email_matches
+from app.presets.starters import add_starter_presets
 from app.queue import queue_app
 from app.scrapers.base import Board
 
@@ -46,6 +47,7 @@ def parse_arguments() -> argparse.Namespace:
 def init_db() -> None:
     command.upgrade(migration_config(), "head")
     run_async(init_queue_schema())
+    run_async(init_presets())
 
 
 def migration_config() -> Config:
@@ -63,6 +65,14 @@ async def init_queue_schema() -> None:
             async with queue_app.open_async():
                 await queue_app.schema_manager.apply_schema_async()
         await connection.execute("SELECT pg_advisory_unlock(%s)", [QUEUE_SCHEMA_LOCK])
+
+
+async def init_presets() -> None:
+    try:
+        async with session_factory() as session:
+            await add_starter_presets(session)
+    finally:
+        await engine.dispose()
 
 
 async def dispatch_command(arguments: argparse.Namespace) -> None:

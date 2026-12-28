@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { signUpVerified } from './support/accounts';
-import { addWord } from './support/pages';
+import { addWord, createOwnProfile } from './support/pages';
 import { expect, test } from './support/test';
 
 const RESUME = fileURLToPath(new URL('./support/sample-resume.pdf', import.meta.url));
@@ -9,6 +9,7 @@ const DRAFT_SUMMARY = 'Sample summary from fake AI mode.';
 test('a target title alone confirms the profile and starts matching (AC-14)', async ({ page }) => {
   await signUpVerified(page.request);
   await page.goto('/profile');
+  await createOwnProfile(page);
   await addWord(page, 'Target titles', 'Registered Nurse');
   await page.getByRole('button', { name: 'Confirm profile' }).click();
 
@@ -19,6 +20,7 @@ test('a target title alone confirms the profile and starts matching (AC-14)', as
 test('a resume fills empty fields and keeps typed ones (AC-14)', async ({ page }) => {
   await signUpVerified(page.request);
   await page.goto('/profile');
+  await createOwnProfile(page);
   await addWord(page, 'Target titles', 'Office Manager');
   await page.getByLabel('Years of experience').fill('12');
 

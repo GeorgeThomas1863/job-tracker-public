@@ -4,6 +4,7 @@ import { DEFAULTED_FIELDS, mergeDraft } from './mergeDraft';
 import { readProfileValues, type ProfileField, type ProfileValues } from './profileValues';
 
 interface FormState {
+  version: number;
   values: ProfileValues;
   savedValues: ProfileValues;
   touched: ReadonlySet<ProfileField>;
@@ -22,6 +23,9 @@ export interface SectionProps {
 
 export function useProfileForm(profile: Profile) {
   const [form, setForm] = useState(() => createFormState(profile));
+  const isDirty = JSON.stringify(form.values) !== JSON.stringify(form.savedValues);
+  // Shows another user's edit of the preset. Unsaved changes stay, and the server rejects their save.
+  if (!isDirty && profile.version > form.version) setForm(createFormState(profile));
   const setField: SetProfileField = (field, value) =>
     setForm((previous) => ({
       ...previous,
@@ -38,7 +42,8 @@ export function useProfileForm(profile: Profile) {
   return {
     values: form.values,
     filled: form.filled,
-    isDirty: JSON.stringify(form.values) !== JSON.stringify(form.savedValues),
+    version: form.version,
+    isDirty,
     setField,
     applyDraft,
     markSaved,
@@ -49,5 +54,5 @@ function createFormState(profile: Profile): FormState {
   const values = readProfileValues(profile);
   // Confirming the form counts as choosing its defaults.
   const touched = new Set(profile.confirmed_at ? DEFAULTED_FIELDS.keys() : []);
-  return { values, savedValues: values, touched, filled: null };
+  return { version: profile.version, values, savedValues: values, touched, filled: null };
 }

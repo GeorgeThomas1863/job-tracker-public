@@ -125,7 +125,8 @@ def _countries_of_place(place: str) -> set[str]:
         named = _named_country(part)
         if named:
             countries.add(named)
-    return countries or _countries_of_regions(parts)
+    # Both are kept, because US towns share country names: "Jamaica, New York".
+    return countries | _countries_of_regions(parts)
 
 
 def _split_place(place: str) -> list[str]:

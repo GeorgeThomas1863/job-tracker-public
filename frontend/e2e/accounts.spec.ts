@@ -19,7 +19,7 @@ test('a new user verifies the printed link and reaches profile setup (AC-1)', as
   await logOut(page, account.username);
 
   await submitLogin(page, account.username, account.password);
-  await expect(page.getByRole('button', { name: 'Confirm profile' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create my own profile' })).toBeVisible();
 });
 
 test('the signup form checks the username characters', async ({ page }) => {

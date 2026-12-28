@@ -3,7 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { AppRoutes } from '../routes';
 import { renderApp } from '../test/render';
 import { countCalls, fakeApi, type FakeReply } from '../test/fakeApi';
-import { EMPTY_PROFILE, LOGGED_OUT, makeUser } from '../test/builders';
+import { CONFIRMED_PROFILE, LOGGED_OUT, makeUser } from '../test/builders';
 import { CURRENT_USER_QUERY_KEY } from './useCurrentUser';
 
 const USER = makeUser();
@@ -61,7 +61,11 @@ test('reports session server failures instead of pretending the user logged out'
 
 test('keeps a half-filled form when a background session check fails', async () => {
   const session: FakeReply = { path: '/api/auth/me', body: USER };
-  fakeApi([session, { path: '/api/profile', body: EMPTY_PROFILE }]);
+  fakeApi([
+    session,
+    { path: '/api/profile', body: CONFIRMED_PROFILE },
+    { path: '/api/presets', body: [] },
+  ]);
   const { user, queryClient } = renderApp(<AppRoutes />, { route: '/profile' });
   await user.type(await screen.findByLabelText('Summary'), 'Not saved yet');
   session.status = 500;

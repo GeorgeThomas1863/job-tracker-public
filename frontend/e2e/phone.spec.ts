@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { logIn, signUpVerified } from './support/accounts';
-import { jobRows } from './support/pages';
+import { createOwnProfile, jobRows } from './support/pages';
 import { mockRuns } from './support/runs';
 import { expect, test } from './support/test';
 
@@ -12,9 +12,12 @@ test('signup fits a phone screen', async ({ page }) => {
   await expectNothingOverflows(page);
 });
 
-test('the profile form and resume fill fit a phone screen', async ({ page }) => {
+test('the preset choice, profile form and resume fill fit a phone screen', async ({ page }) => {
   await signUpVerified(page.request);
   await page.goto('/profile');
+  await expect(page.getByRole('button', { name: 'Use the CTI preset' })).toBeVisible();
+  await expectNothingOverflows(page);
+  await createOwnProfile(page);
   await page.getByText('Fill in from a resume (optional)').click();
   await expect(page.getByRole('button', { name: 'Confirm profile' })).toBeVisible();
   await expectNothingOverflows(page);

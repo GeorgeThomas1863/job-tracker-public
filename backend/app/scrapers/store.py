@@ -10,6 +10,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.enums import DescriptionState
 from app.models import Company, Job
 from app.models.base import utc_now
+from app.models.jobs import US_COUNTRY_CODES
 from app.scrapers.base import Board, BoardListing, ListedJob
 from app.scrapers.locations import infer_location
 from app.scrapers.text import is_safe_url, optional_text, strip_nul
@@ -25,8 +26,11 @@ async def save_listing(session: AsyncSession, company_id: int, listing: BoardLis
     new_jobs = 0
     for start in range(0, len(rows), BATCH_SIZE):
         batch = rows[start : start + BATCH_SIZE]
-        new_jobs += len(batch) - await _count_stored(session, company_id, batch)
-        await session.execute(_build_upsert(batch))
+        stored_ids = await _find_stored_ids(session, company_id, batch)
+        wanted = _drop_new_jobs_abroad(company_id, batch, stored_ids)
+        if wanted:
+            await session.execute(_build_upsert(wanted))
+        new_jobs += len(wanted) - len(stored_ids)
     return new_jobs
 
 
@@ -80,11 +84,34 @@ def _build_row(company_id: int, job: ListedJob) -> dict:
     }
 
 
-async def _count_stored(session: AsyncSession, company_id: int, batch: list[dict]) -> int:
+async def _find_stored_ids(session: AsyncSession, company_id: int, batch: list[dict]) -> set[str]:
     source_ids = [row["source_id"] for row in batch]
-    return await session.scalar(
-        select(func.count()).where(Job.company_id == company_id, Job.source_id.in_(source_ids))
+    stored = await session.scalars(
+        select(Job.source_id).where(Job.company_id == company_id, Job.source_id.in_(source_ids))
     )
+    return set(stored)
+
+
+def _drop_new_jobs_abroad(company_id: int, batch: list[dict], stored_ids: set[str]) -> list[dict]:
+    """Stored jobs stay in the batch, so one that moves abroad gets its new location."""
+    wanted = []
+    for row in batch:
+        if row["source_id"] in stored_ids or _is_us_or_remote(row):
+            wanted.append(row)
+    if len(wanted) < len(batch):
+        logger.info(
+            "SKIPPED %s jobs of company %s: outside the US and not remote",
+            len(batch) - len(wanted),
+            company_id,
+        )
+    return wanted
+
+
+def _is_us_or_remote(row: dict) -> bool:
+    """The same rule as IS_US_OR_REMOTE, for a job that is not stored yet."""
+    countries = row["country_codes"]
+    is_us = not set(US_COUNTRY_CODES).isdisjoint(countries)
+    return is_us or not countries or row["is_remote"] is True
 
 
 def _build_upsert(batch: list[dict]) -> Insert:

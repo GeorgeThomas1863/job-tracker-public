@@ -72,6 +72,18 @@ async def test_applied_date_is_only_filled_when_empty_and_not_sent(
     assert await applied_on_after({"status": None}) == "2025-01-02"
 
 
+async def test_jobs_abroad_are_listed_only_when_tracked_or_remote(
+    api_client, make_user, login_as, add_job
+):
+    user = await make_user()
+    remote = await add_job(user, country_codes=["DE"], is_remote=True)
+    tracked = await add_job(user, country_codes=["DE"], status=JobStatus.applied)
+    await add_job(user, country_codes=["DE"])
+    await login_as(user)
+    items = (await api_client.get("/api/jobs")).json()["items"]
+    assert {item["id"] for item in items} == {remote.id, tracked.id}
+
+
 async def test_restoring_a_hidden_job_brings_back_its_status(
     api_client, make_user, login_as, add_job
 ):

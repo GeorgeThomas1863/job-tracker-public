@@ -35,6 +35,7 @@ from app.scrapers.locations import infer_location
         ("Wilmington, DE", [], None),
         ("Tel Aviv, IL", ["IL"], None),
         ("Lebanon, NH", ["US"], None),
+        ("Jamaica, New York", ["JM", "US"], None),
         ("US, CA, Fresno", ["US"], None),
         ("US-CA-San Francisco", ["US"], None),
         ("New York, NY; London, United Kingdom", ["GB", "US"], None),

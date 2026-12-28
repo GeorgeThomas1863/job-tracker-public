@@ -5,7 +5,8 @@ from urllib.parse import quote
 from app.scrapers.base import Board, BoardListing, JobGone, JobPosting, ListedJob
 from app.scrapers.http import HttpClient
 from app.scrapers.platforms.fields import (
-    parse_country_codes,
+    collect_country_codes,
+    join_places,
     parse_remote,
     read_source_id,
     require_description,
@@ -80,13 +81,16 @@ async def _load_page(http: HttpClient, board: Board, page: int) -> ListingPage:
 
 def _parse_job(row: dict, site_url: str) -> ListedJob:
     source_id = read_source_id(row.get("Id"))
+    others = row.get("secondaryLocations") or []
+    names = [row.get("PrimaryLocation"), *(place.get("Name") for place in others)]
+    countries = [row.get("PrimaryLocationCountry"), *(place.get("CountryCode") for place in others)]
     return ListedJob(
         source_id=source_id,
         url=f"{site_url}/job/{quote(source_id, safe='')}",
         title=html_to_text(row.get("Title")),
         department=optional_text(row.get("Department") or row.get("JobFamily")),
-        location=optional_text(row.get("PrimaryLocation")),
-        country_codes=parse_country_codes(row.get("PrimaryLocationCountry")),
+        location=join_places(names),
+        country_codes=collect_country_codes(*countries),
         is_remote=parse_remote(row.get("WorkplaceType")),
         posted_at=parse_date(row.get("PostedDate")),
     )

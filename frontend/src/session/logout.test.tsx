@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { AppRoutes } from '../routes';
-import { EMPTY_PROFILE, makeUser } from '../test/builders';
+import { CONFIRMED_PROFILE, makeUser } from '../test/builders';
 import { countCalls, fakeApi } from '../test/fakeApi';
 import { renderApp } from '../test/render';
 
@@ -10,7 +10,8 @@ const USER = makeUser();
 function fakeSession(logoutStatus = 204) {
   return fakeApi([
     { path: '/api/auth/me', body: USER },
-    { path: '/api/profile', body: EMPTY_PROFILE },
+    { path: '/api/profile', body: CONFIRMED_PROFILE },
+    { path: '/api/presets', body: [] },
     {
       path: '/api/auth/logout',
       method: 'POST',

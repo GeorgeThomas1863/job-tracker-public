@@ -9,7 +9,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.enums import ACTIVE_STATUSES, JobStatus
 from app.models.base import utc_now
 from app.models.companies import Company
-from app.models.jobs import IS_OPEN, POSTING_DATE, Job
+from app.models.jobs import IS_OPEN, IS_US_OR_REMOTE, POSTING_DATE, Job
 from app.models.matching import NOT_HIDDEN, UserJob
 from app.pages import fetch_page
 from app.schemas.common import Page
@@ -76,6 +76,7 @@ def visibility_conditions(query: JobQuery) -> list[ColumnElement]:
     conditions = [
         UserJob.hidden_at.is_not(None) if query.show_hidden else NOT_HIDDEN,
         or_(UserJob.score >= query.min_score, is_tracked),
+        or_(IS_US_OR_REMOTE, is_tracked),
     ]
     if not query.show_closed:
         conditions.append(or_(IS_OPEN, is_tracked))
