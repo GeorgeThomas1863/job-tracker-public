@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { APP_NAME } from '../../components/appName';
+import { FlagPage } from '../sitePassword/FlagPage';
+import cardStyles from '../sitePassword/SitePasswordPage.module.css';
 import styles from './AuthLayout.module.css';
 
 interface AuthLayoutProps {
@@ -9,12 +10,11 @@ interface AuthLayoutProps {
 
 export default function AuthLayout({ title, children }: AuthLayoutProps) {
   return (
-    <main className={styles.layout}>
-      <p className={styles.brand}>{APP_NAME}</p>
-      <div className={styles.box}>
-        <h1>{title}</h1>
+    <FlagPage>
+      <div className={`${cardStyles.card} ${styles.box}`}>
+        <h1 className={cardStyles.title}>{title}</h1>
         {children}
       </div>
-    </main>
+    </FlagPage>
   );
 }

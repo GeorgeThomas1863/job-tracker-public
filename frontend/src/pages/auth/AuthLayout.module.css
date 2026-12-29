@@ -1,18 +1,3 @@
-.layout {
-  width: min(100% - var(--space-6), var(--auth-width));
-  margin: var(--space-6) auto;
-}
-.brand {
-  font-size: var(--text-lg);
-  font-weight: 700;
-  text-align: center;
-}
-.box {
-  padding: var(--space-5);
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-}
 .box nav {
   display: flex;
   flex-wrap: wrap;

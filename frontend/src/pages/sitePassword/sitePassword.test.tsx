@@ -6,7 +6,7 @@ import { fakeApi, readSentBody, type FakeReply } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import { SitePasswordGate } from './SitePasswordGate';
 
-const PASSWORD_LABEL = 'Welcome to the Job Finder 5000';
+const PASSWORD_LABEL = 'Welcome to the Job Scraper 3000';
 const CLOSED: FakeReply = { path: '/api/site-access', body: { has_access: false } };
 
 function renderSite(route = '/login') {

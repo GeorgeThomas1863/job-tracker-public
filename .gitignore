@@ -5,6 +5,7 @@
 .env.example
 
 docs/*
+todo.txt
 
 .claude/pics/*
 .claude/.tmp/

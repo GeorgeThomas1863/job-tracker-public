@@ -1,6 +1,8 @@
 import { Link } from 'react-router';
 import type { LoginRequest } from '../../api/types';
+import { Field } from '../../components/Field';
 import { TextField } from '../../components/TextField';
+import { PasswordInput } from '../sitePassword/PasswordInput';
 import AuthLayout from './AuthLayout';
 import SubmitForm from './SubmitForm';
 import { useAuthenticate } from './useAuthRequest';
@@ -21,13 +23,11 @@ export default function LoginPage() {
         }
       >
         <TextField label="Email or username" name="identifier" autoComplete="username" required />
-        <TextField
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
+        <Field label="Password">
+          {(control) => (
+            <PasswordInput {...control} name="password" autoComplete="current-password" required />
+          )}
+        </Field>
       </SubmitForm>
       <nav>
         <span>

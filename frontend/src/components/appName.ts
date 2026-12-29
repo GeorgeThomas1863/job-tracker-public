@@ -1,1 +1,1 @@
-export const APP_NAME = 'Job Finder';
+export const APP_NAME = 'Job Scraper';

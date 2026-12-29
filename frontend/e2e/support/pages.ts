@@ -9,7 +9,7 @@ export async function logOut(page: Page, username: string) {
 
 export async function submitLogin(page: Page, identifier: string, password: string) {
   await page.getByLabel('Email or username').fill(identifier);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Log in' }).click();
 }
 

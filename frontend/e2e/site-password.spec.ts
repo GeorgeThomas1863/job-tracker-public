@@ -6,7 +6,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test('the site password comes before the account login', async ({ page, expectedErrors }) => {
   expectedErrors.push(/status of 401 .*\/api\/site-access$/);
   await page.goto('/login');
-  const password = page.getByLabel('Welcome to the Job Finder 5000');
+  const password = page.getByLabel('Welcome to the Job Scraper 3000');
   await expect(password).toHaveValue('');
   await password.fill('wrong');
   await page.getByRole('button', { name: 'Submit' }).click();
