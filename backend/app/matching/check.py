@@ -2,9 +2,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 
-from app.ai.costs import daily_spend
 from app.config import get_settings
 from app.db import session_factory
 from app.matching.grade import GradeAnswer, grade_job
@@ -12,6 +11,7 @@ from app.matching.scoring import MAX_POINTS, MAX_SCORE, category_points, total_s
 from app.models.auth import User
 from app.models.base import utc_now
 from app.models.jobs import Job
+from app.models.matching import AiUsage
 from app.models.profile import Profile
 
 SAMPLE_COMPANY = "Sample Community Services"
@@ -86,5 +86,7 @@ def _print_grade(grade: GradeAnswer) -> None:
 
 async def _print_cost(user_id: UUID) -> None:
     async with session_factory() as session:
-        spend = await daily_spend(session, user_id)
-    print(f"Cost: ${spend.spent_usd:.6f}")
+        cost = await session.scalar(
+            select(func.coalesce(func.sum(AiUsage.cost_usd), 0)).where(AiUsage.user_id == user_id)
+        )
+    print(f"Cost: ${cost:.6f}")

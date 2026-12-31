@@ -245,8 +245,6 @@ async def test_summary_counts_only_this_users_jobs(api_client, make_user, login_
         1,
         2,
     )
-    assert summary["daily_spend_usd"] == 0
-    assert summary["limit_reached"] is False
 
 
 async def test_summary_reports_matching_while_a_task_is_waiting_or_running(

@@ -19,7 +19,7 @@ from app.schemas.profile import (
 )
 
 logger = logging.getLogger(__name__)
-# Spend is recorded only after a call, so parallel drafts would all pass the daily limit check.
+# One draft at a time per user, because each one is a paid AI call.
 # Held in memory because one API process runs.
 _drafting_users: set[UUID] = set()
 

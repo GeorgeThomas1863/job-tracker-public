@@ -9,11 +9,11 @@ resolution-markers = [
 
 [[package]]
 name = "aiosmtplib"
-version = "5.1.5"
+version = "6.0.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/36/6f/a488cf6de3f83b3bfa9581e66b3d7a53b4ef9e6931bb43be5348fd963ddb/aiosmtplib-5.1.5.tar.gz", hash = "sha256:56e9c6d225d5e7c90f0e0627893c9088e32c5fdcdbbd97b9bfd2c9a6b10de123", size = 86525, upload-time = "2026-12-24T20:22:12.141Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/11/577ae6795fd6bd13e441f895e27d152b69f6f4278f9d41534266c865a0d9/aiosmtplib-6.0.0.tar.gz", hash = "sha256:0ccbc41b9628fec217b621a6d30650288bec05c53aedd1cd9f3d0d3afe27469c", size = 99259, upload-time = "2026-12-30T17:30:45.888Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/64/81/f2cd74da0c931fba448f15c5a499ca69267c8b4eaf0ebfb5f0cf4c10450c/aiosmtplib-5.1.5-py3-none-any.whl", hash = "sha256:56af72a7388baa466908aa605862d8b3463a693f972e95307b03122bc5e3226d", size = 33102, upload-time = "2026-12-24T20:22:10.479Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/48/c89b7022e6eca493572a9fc90871b22899621d5c35679f9d4ebcab0ff0a1/aiosmtplib-6.0.0-py3-none-any.whl", hash = "sha256:172b58ac414c46702ac29ec1a46ef7380b9b900013f5f7fb0a93ad94ba818877", size = 35828, upload-time = "2026-12-30T17:30:44.754Z" },
 ]
 
 [[package]]
@@ -70,15 +70,15 @@ wheels = [
 
 [[package]]
 name = "anyio"
-version = "4.16.0"
+version = "4.17.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "idna" },
     { name = "typing-extensions", marker = "python_full_version < '3.15'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887a050561955c0b76e1e7e2d6e27b78ecef2ef80518f2/anyio-4.16.0.tar.gz", hash = "sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb", size = 310971, upload-time = "2026-11-01T11:20:07.282Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ce/19/fa55962e25ecd5e897310590262162001f34e4e3b2f411864d1da59e66e1/anyio-4.17.0.tar.gz", hash = "sha256:2515199c94f945303809de7ec0437b677bee5d6e3900542e3b2d3c437aa39a87", size = 319901, upload-time = "2026-12-29T22:16:42.035Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl", hash = "sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026", size = 134521, upload-time = "2026-11-01T11:20:05.59Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/91/e3093099b1b5fc519da2d0a3c08068408f0e9693481ae7bce5ccfd444280/anyio-4.17.0-py3-none-any.whl", hash = "sha256:211f4001d0faeb9c51acbb0555f063aa074a1b19f93ae577af258c1a4b6db765", size = 134670, upload-time = "2026-12-29T22:16:40.7Z" },
 ]
 
 [[package]]
@@ -419,7 +419,7 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.170.2"
+version = "0.170.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -430,9 +430,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5a/66/59b0c868f11b4e0834aacd158c1657dbad58b61a5775589c2cb654c0b6b0/fastapi-0.170.2.tar.gz", hash = "sha256:fc899877963fd03556655e6cd7b470f232911b9d156c00c4cfed686858d58efa", size = 582264, upload-time = "2026-12-29T10:58:14.437Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/15/69/e6b2e1334dc6cf898c838d34fe7191fbefc0c06873385d8ef9f7ce3f314d/fastapi-0.170.9.tar.gz", hash = "sha256:c1297aecff12d940a4aa9f0ca5225718f728dc5dea6302b6e2a9b09d72ea7ad7", size = 585323, upload-time = "2026-12-31T15:00:26.914Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/39/d4/8749b77b3432664d5b96e0104522d9dfa126babd569df5ed5f0ae001a0ac/fastapi-0.170.2-py3-none-any.whl", hash = "sha256:2ca4cbef1a1bcc0a948802a65b713d07edd2bc47c47fcca001cc8b7926738b15", size = 170436, upload-time = "2026-12-29T10:58:13Z" },
+    { url = "https://files.pythonhosted.org/packages/04/da/82074fce093bdd2c73fcc701647c237950ed0cf447edb42feff6f4def3d5/fastapi-0.170.9-py3-none-any.whl", hash = "sha256:b2bf329442b4689cc48d9f9661fb233836406e737cba69be08b014ed57e137ec", size = 171227, upload-time = "2026-12-31T15:00:24.955Z" },
 ]
 
 [[package]]

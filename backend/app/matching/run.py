@@ -3,7 +3,6 @@ import logging
 from collections.abc import Iterator
 from uuid import UUID
 
-from app.ai.client import DailyLimitReached
 from app.db import session_factory
 from app.failures import describe_failure
 from app.limits import MAX_JOBS_AT_ONCE
@@ -52,24 +51,15 @@ async def _queue_matches(user_id: UUID) -> list[int]:
 
 async def _match_all(user_id: UUID, job_ids: list[int]) -> None:
     waiting = iter(job_ids)
-    limit_reached = asyncio.Event()
     async with HttpClient() as http, asyncio.TaskGroup() as group:
         for _ in range(MAX_JOBS_AT_ONCE):
-            group.create_task(_match_in_turn(user_id, waiting, http, limit_reached))
+            group.create_task(_match_in_turn(user_id, waiting, http))
 
 
-async def _match_in_turn(
-    user_id: UUID, waiting: Iterator[int], http: HttpClient, limit_reached: asyncio.Event
-) -> None:
+async def _match_in_turn(user_id: UUID, waiting: Iterator[int], http: HttpClient) -> None:
     # The workers share one iterator, so each job is taken once.
     for job_id in waiting:
-        if limit_reached.is_set():
-            return
-        try:
-            await _match_job(user_id, job_id, http)
-        except DailyLimitReached:
-            logger.info("Daily AI limit reached for user %s. Jobs stay queued", user_id)
-            limit_reached.set()
+        await _match_job(user_id, job_id, http)
 
 
 async def _match_job(user_id: UUID, job_id: int, http: HttpClient) -> None:
@@ -78,8 +68,6 @@ async def _match_job(user_id: UUID, job_id: int, http: HttpClient) -> None:
         return
     try:
         values = await _decide(match, http)
-    except DailyLimitReached:
-        raise
     except Exception as error:
         logger.exception("Matching job %s for user %s failed", job_id, user_id)
         values = failed_values(describe_failure("Grading this job", error))

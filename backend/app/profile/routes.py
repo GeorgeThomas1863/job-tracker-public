@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, UploadFile
 
-from app.ai.client import AiCallFailed, DailyLimitReached
+from app.ai.client import AiCallFailed
 from app.auth.dependencies import CurrentUser, VerifiedUser
 from app.db import DbSession
 from app.profile import service
@@ -46,8 +46,6 @@ async def draft(
         raise HTTPException(422, str(error)) from error
     except DraftAlreadyRunning as error:
         raise HTTPException(409, str(error)) from error
-    except DailyLimitReached as error:
-        raise HTTPException(429, str(error)) from error
     except AiCallFailed as error:
         # The provider's reason is about the server's account, so only the log gets it.
         logger.error("Profile draft failed for user %s: %s", user.id, error)

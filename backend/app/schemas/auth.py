@@ -6,7 +6,7 @@ from pydantic import EmailStr, Field
 from app.schemas.common import Schema
 
 Username = Annotated[str, Field(min_length=3, max_length=30, pattern=r"^[A-Za-z0-9_-]+$")]
-Password = Annotated[str, Field(min_length=10)]
+Password = Annotated[str, Field(min_length=8)]
 
 
 class User(Schema):

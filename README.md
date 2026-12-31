@@ -27,7 +27,6 @@ Optional:
 
 - `APP_URL`: the address users open, default `http://localhost:<FRONTEND_PORT>`. If you set it, its port must match. Saving or signing up fails from any other address
 - `SCRAPE_CRON`: when the daily scrape runs, in UTC, default 05:00
-- `USER_DAILY_AI_LIMIT_USD`: AI spend allowed per user per day, default 1.00
 - `SMTP_HOST`: mail server. Without it, emails print in the backend terminal
 - `SMTP_PORT`: mail server port, default 587
 - `SMTP_USER`: mail account name

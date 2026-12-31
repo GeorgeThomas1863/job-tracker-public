@@ -86,10 +86,3 @@ for (const { name, total, apply } of FILTERS) {
     await expectTotal(page, total);
   });
 }
-
-test('a reached daily AI limit is announced on the job list (AC-17)', async ({ page }) => {
-  await page.context().clearCookies({ name: 'session' });
-  await logIn(page.request, 'accountant');
-  await page.goto('/jobs');
-  await expect(page.getByText("Today's AI limit is reached. Jobs waiting: 4.")).toBeVisible();
-});

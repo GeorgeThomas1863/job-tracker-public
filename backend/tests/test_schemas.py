@@ -55,4 +55,5 @@ def test_signup_rejects_invalid_usernames(username: str) -> None:
 
 def test_signup_rejects_short_passwords() -> None:
     with pytest.raises(ValidationError, match="password"):
-        SignupRequest(email="user@example.com", username="valid-user", password="short")
+        SignupRequest(email="user@example.com", username="valid-user", password="1234567")
+    SignupRequest(email="user@example.com", username="valid-user", password="12345678")

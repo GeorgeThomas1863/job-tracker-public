@@ -20,7 +20,6 @@ class Settings(BaseSettings):
     backend_port: int
     app_url: str = Field(default_factory=lambda data: f"http://localhost:{data['frontend_port']}")
     scrape_cron: str = "0 5 * * *"
-    user_daily_ai_limit_usd: float = 1.0
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_user: str | None = None

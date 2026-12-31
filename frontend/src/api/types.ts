@@ -98,7 +98,7 @@ export const DEFAULT_SALARY_CURRENCY = 'USD';
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 30;
 export const USERNAME_PATTERN = '[A-Za-z0-9_\\-]+';
-export const PASSWORD_MIN_LENGTH = 10;
+export const PASSWORD_MIN_LENGTH = 8;
 
 export interface SitePasswordRequest {
   password: string;
@@ -239,9 +239,6 @@ export interface JobSummary {
   active_applications: number;
   waiting: number;
   is_matching: boolean;
-  limit_reached: boolean;
-  daily_spend_usd: number;
-  daily_limit_usd: number;
 }
 export interface Company {
   id: number;

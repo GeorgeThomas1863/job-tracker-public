@@ -8,9 +8,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.ai import client
-from app.ai.client import AiCallFailed, DailyLimitReached, ask_structured
+from app.ai.client import AiCallFailed, ask_structured
 from app.ai.costs import calculate_cost
-from app.ai.fake import fake_answers
 from app.enums import AiPurpose
 from app.models.matching import AiUsage
 
@@ -32,17 +31,6 @@ async def test_fake_answers_are_valid_repeatable_and_recorded(make_user, db_sess
 
     assert first == second
     assert [row.cost_usd for row in await usage_rows(db_session)] == [0, 0]
-
-
-async def test_fake_cost_reaches_the_limit_and_stops_the_next_call(make_user, db_session) -> None:
-    user = await make_user()
-
-    with fake_answers({AiPurpose.quick_check: {"score": 83, "reason": "Fits"}}, cost="1"):
-        assert (await ask(user, AiPurpose.quick_check)).score == 83
-        with pytest.raises(DailyLimitReached):
-            await ask(user, AiPurpose.quick_check)
-
-    assert len(await usage_rows(db_session)) == 1
 
 
 async def test_live_call_sends_the_model_and_cached_system_prompt(

@@ -242,10 +242,6 @@ describe('status in the table row', () => {
 
 describe('notices above the table', () => {
   it.each([
-    [
-      { limit_reached: true, is_matching: true, waiting: 12 },
-      "Today's AI limit is reached. Jobs waiting: 12.",
-    ],
     [{ is_matching: true, waiting: 4 }, 'Scoring your jobs. Jobs waiting: 4.'],
     [{ total_scored: 0 }, 'Nothing found yet.'],
   ])('shows one notice for %o', async (changes, message) => {
@@ -253,7 +249,7 @@ describe('notices above the table', () => {
     renderJobs();
     await screen.findByText('Ward Nurse');
     await waitFor(() => expect(screen.getByText(message, { exact: false })).toBeInTheDocument());
-    expect(screen.getAllByText(/AI limit|Scoring your jobs|Nothing found/)).toHaveLength(1);
+    expect(screen.getAllByText(/Scoring your jobs|Nothing found/)).toHaveLength(1);
   });
 });
 

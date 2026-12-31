@@ -8,10 +8,7 @@ export default function RescoreAction() {
   const rescore = useRescore();
   return (
     <section className={styles.apart}>
-      <p>
-        Scores your open matches again using the saved profile. This counts against your daily AI
-        limit.
-      </p>
+      <p>Scores your open matches again using the saved profile.</p>
       <Button variant="secondary" busy={rescore.isPending} onClick={() => rescore.mutate()}>
         Re-score my jobs
       </Button>

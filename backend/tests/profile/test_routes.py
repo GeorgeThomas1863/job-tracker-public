@@ -192,14 +192,6 @@ async def test_missing_blank_or_huge_text_is_rejected(api_client, user, text) ->
     assert (await api_client.post("/api/profile/draft", data=data)).status_code == 422
 
 
-async def test_a_spent_daily_limit_blocks_drafting(api_client, user) -> None:
-    with fake_answers(cost="1"):
-        await api_client.post("/api/profile/draft", data={"text": RESUME_LINE})
-        response = await api_client.post("/api/profile/draft", data={"text": RESUME_LINE})
-
-    assert response.status_code == 429
-
-
 async def test_a_second_draft_is_refused_while_one_runs(api_client, user, monkeypatch) -> None:
     started, finish = asyncio.Event(), asyncio.Event()
 

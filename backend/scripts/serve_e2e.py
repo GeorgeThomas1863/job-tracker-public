@@ -51,7 +51,6 @@ def write_settings(port: int, app_url: str) -> dict[str, str]:
         "FRONTEND_PORT": str(read_url_port(app_url)),
         "BACKEND_PORT": str(port),
         "SMTP_HOST": "",
-        "USER_DAILY_AI_LIMIT_USD": "1.00",
     }
     settings_file = WORK_DIRECTORY / f"e2e-settings-{port}.txt"
     WORK_DIRECTORY.mkdir(parents=True, exist_ok=True)

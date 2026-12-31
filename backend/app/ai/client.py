@@ -19,10 +19,9 @@ from anthropic import (
 from anthropic.types import ParsedMessage
 from pydantic import BaseModel, ValidationError
 
-from app.ai.costs import HAIKU, SONNET, daily_spend, record_usage
+from app.ai.costs import HAIKU, SONNET, record_usage
 from app.ai.fake import fake_cost, make_answer
 from app.config import get_settings
-from app.db import session_factory
 from app.enums import AiPurpose
 
 logger = logging.getLogger(__name__)
@@ -44,10 +43,6 @@ PURPOSES = {
 RETRY_DELAYS = (1, 2)
 
 
-class DailyLimitReached(Exception):
-    pass
-
-
 class AiCallFailed(Exception):
     pass
 
@@ -65,7 +60,6 @@ async def ask_structured[OutputModel: BaseModel](
     output_type: type[OutputModel],
 ) -> OutputModel:
     for delay in (*RETRY_DELAYS, None):
-        await _check_limit(user_id)
         try:
             return await _ask_once(user_id, job_id, purpose, system, prompt, output_type)
         except (
@@ -81,13 +75,6 @@ async def ask_structured[OutputModel: BaseModel](
             await asyncio.sleep(delay)
         except APIStatusError as error:
             raise AiCallFailed(_refusal_message(error)) from error
-
-
-async def _check_limit(user_id: UUID) -> None:
-    async with session_factory() as session:
-        spend = await daily_spend(session, user_id)
-    if spend.is_reached:
-        raise DailyLimitReached("Daily AI limit reached. Try again after midnight UTC.")
 
 
 async def _ask_once[OutputModel: BaseModel](

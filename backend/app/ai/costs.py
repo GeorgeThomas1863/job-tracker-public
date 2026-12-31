@@ -1,15 +1,9 @@
 from dataclasses import dataclass
-from datetime import timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.config import get_settings
 from app.db import session_factory
 from app.enums import AiPurpose
-from app.models.base import utc_now
 from app.models.matching import AiUsage
 
 
@@ -44,31 +38,6 @@ PRICES = {
 }
 LONG_PROMPT_TOKENS = 100_000
 CACHE_WRITE_MULTIPLIER = Decimal("1.25")
-
-
-@dataclass(frozen=True)
-class DailySpend:
-    spent_usd: Decimal
-    limit_usd: Decimal
-
-    @property
-    def is_reached(self) -> bool:
-        return self.spent_usd >= self.limit_usd
-
-
-async def daily_spend(session: AsyncSession, user_id: UUID) -> DailySpend:
-    day_start = utc_now().replace(hour=0, minute=0, second=0, microsecond=0)
-    spent = await session.scalar(
-        select(func.coalesce(func.sum(AiUsage.cost_usd), Decimal(0))).where(
-            AiUsage.user_id == user_id,
-            AiUsage.created_at >= day_start,
-            AiUsage.created_at < day_start + timedelta(days=1),
-        )
-    )
-    return DailySpend(
-        spent_usd=spent,
-        limit_usd=Decimal(str(get_settings().user_daily_ai_limit_usd)),
-    )
 
 
 async def record_usage(

@@ -97,9 +97,6 @@ export function makeSummary(changes: Partial<JobSummary> = {}): JobSummary {
     active_applications: 0,
     waiting: 0,
     is_matching: false,
-    limit_reached: false,
-    daily_spend_usd: 0,
-    daily_limit_usd: 1,
     ...changes,
   };
 }

@@ -81,6 +81,3 @@ class JobSummary(Schema):
     active_applications: int
     waiting: int
     is_matching: bool
-    limit_reached: bool
-    daily_spend_usd: float
-    daily_limit_usd: float

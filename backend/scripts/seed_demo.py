@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,7 +10,7 @@ from app.config import get_settings
 from app.db import engine, session_factory
 from app.enums import AiPurpose, DescriptionState, JobStatus, MatchState, Platform
 from app.event_loop import run_async
-from app.models import AiUsage, Company, Job, Profile, User, UserJob
+from app.models import Company, Job, Profile, User, UserJob
 from app.models.base import utc_now
 
 DEMO_PASSWORD = "demo-password-123"
@@ -35,7 +34,6 @@ class Profession:
     statuses: dict[int, JobStatus]
     top_score: int
     score_step: int
-    is_over_limit: bool
 
 
 NURSE = Profession(
@@ -65,7 +63,6 @@ NURSE = Profession(
     },
     top_score=99,
     score_step=1,
-    is_over_limit=False,
 )
 ACCOUNTANT = Profession(
     username="accountant",
@@ -88,7 +85,6 @@ ACCOUNTANT = Profession(
     statuses={1: JobStatus.applied, 6: JobStatus.phone_screen},
     top_score=95,
     score_step=2,
-    is_over_limit=True,
 )
 
 
@@ -143,8 +139,6 @@ async def add_profession(session: AsyncSession, profession: Profession, password
             await session.flush()
             session.add(build_match(profession, number, kind, user_id, job.id, now))
             number += 1
-    if profession.is_over_limit:
-        session.add(build_limit_usage(user_id))
 
 
 async def add_companies(session: AsyncSession, profession: Profession) -> list[Company]:
@@ -226,17 +220,6 @@ def fill_tracking(match: UserJob, profession: Profession, number: int, now: date
     if match.status == JobStatus.applied:
         match.applied_on = now.date()
         match.notes = f"Private note from the {profession.username}"
-
-
-def build_limit_usage(user_id: UUID) -> AiUsage:
-    return AiUsage(
-        user_id=user_id,
-        purpose=AiPurpose.grade,
-        model=PURPOSES[AiPurpose.grade].model,
-        input_tokens=0,
-        output_tokens=0,
-        cost_usd=Decimal(str(get_settings().user_daily_ai_limit_usd)),
-    )
 
 
 def main() -> None:

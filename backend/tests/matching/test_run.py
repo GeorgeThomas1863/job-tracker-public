@@ -8,7 +8,6 @@ from app.ai import client
 from app.ai.fake import fake_answers
 from app.db import engine, session_factory
 from app.enums import AiPurpose, DescriptionState, Platform
-from app.jobs.summary import get_summary
 from app.matching import quick_check as quick_check_step
 from app.matching import run
 from app.matching.run import match_user
@@ -92,28 +91,6 @@ async def test_users_who_are_not_ready_are_skipped(add_seeker, add_job, matches_
     await match_user(user.id)
 
     assert await matches_of(user) == {}
-
-
-async def test_the_daily_limit_stops_ai_calls_and_keeps_jobs_queued(
-    add_seeker, add_job, matches_of, paid_calls
-) -> None:
-    user = await add_seeker("nurse")
-    for _ in range(20):
-        await add_job()
-
-    with fake_answers(ANSWERS, cost="1"):
-        await match_user(user.id)
-        calls = await paid_calls(user)
-        await match_user(user.id)
-
-    # Calls already under way when the first cost is recorded may finish.
-    assert 1 <= len(calls) <= run.MAX_JOBS_AT_ONCE
-    assert await paid_calls(user) == calls
-    states = [row.match_state for row in (await matches_of(user)).values()]
-    assert states == ["queued"] * 20
-    async with session_factory() as session:
-        summary = await get_summary(session, user.id)
-    assert (summary.limit_reached, summary.waiting) == (True, 20)
 
 
 async def test_newest_jobs_are_checked_first(add_seeker, add_job, paid_calls, monkeypatch) -> None:
@@ -221,19 +198,12 @@ async def test_a_job_closed_while_waiting_is_not_paid_for(
     add_seeker, add_job, matches_of, paid_calls
 ) -> None:
     user = await add_seeker("nurse")
-    job = await add_job()
-    with fake_answers(ANSWERS, cost="1"):
-        await match_user(user.id)
-    calls = await paid_calls(user)
-    async with session_factory() as session:
-        (await session.get(Job, job.id)).closed_at = utc_now()
-        await session.commit()
     await add_match(user.id, (await add_job(closed_at=utc_now())).id)
 
     await match_user(user.id)
 
-    assert {row.match_state for row in (await matches_of(user)).values()} == {"failed"}
-    assert await paid_calls(user) == calls
+    assert [row.match_state for row in (await matches_of(user)).values()] == ["failed"]
+    assert await paid_calls(user) == []
 
 
 async def test_a_job_found_closed_during_the_description_fetch_is_dropped(
