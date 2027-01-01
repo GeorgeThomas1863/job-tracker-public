@@ -15,7 +15,7 @@ ROW = {
     "PostedDate": "2026-12-20",
     "JobLocationType": 2,
     "Locations": [
-        {"Address": {"City": "Toronto", "State": {"Code": "ON"}, "Country": {"Code": "CA"}}}
+        {"Address": {"City": "Torville", "State": {"Code": "ON"}, "Country": {"Code": "CA"}}}
     ],
 }
 
@@ -35,7 +35,7 @@ async def test_every_page_uses_the_actual_number_of_rows_served() -> None:
     assert len(listing.jobs) == 2
     job = listing.jobs[0]
     assert job.title == "Engineer"
-    assert job.location == "Toronto, ON"
+    assert job.location == "Torville, ON"
     assert job.country_codes == ["CA"]
     assert job.is_remote
     assert job.posted_at.year == 2026
@@ -72,7 +72,7 @@ async def test_posting_json_handles_nested_objects_and_braces_in_strings() -> No
     async with fake_site(lambda *args, **kwargs: reply(body)) as http:
         posting = await ukg.fetcher.fetch_posting(BOARD, "ignored", "job-1", http)
     assert posting.description == 'Use "quotes }" and {braces}.'
-    assert posting.location == "Toronto, ON"
+    assert posting.location == "Torville, ON"
     assert posting.posted_at.year == 2026
 
 

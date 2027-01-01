@@ -29,7 +29,7 @@ async def test_a_job_reads_its_own_fields() -> None:
     listing, _ = await list_jobs({"aws": [job("1")]})
     first = listing.jobs[0]
     assert (first.source_id, first.url) == ("1", "https://www.amazon.jobs/en/jobs/1/engineer")
-    assert first.location == "Austin, Texas, USA; Pune, Maharashtra, IND"
+    assert first.location == "Alphaton, Texas, USA; Yankeeton, Sample State, IND"
     assert first.country_codes == ["US", "IN"]
     assert first.is_remote
     assert first.salary == "70,000.00 - 90,900.00 USD annually"
@@ -124,8 +124,12 @@ def jobs(prefix: str, count: int, category: str = "Sales") -> list[dict]:
 
 def job(job_id: str, category: str = "Sales") -> dict:
     places = [
-        {"normalizedLocation": "Austin, Texas, USA", "countryIso2a": "US", "type": "ONSITE"},
-        {"normalizedLocation": "Pune, Maharashtra, IND", "countryIso2a": "IN", "type": "VIRTUAL"},
+        {"normalizedLocation": "Alphaton, Texas, USA", "countryIso2a": "US", "type": "ONSITE"},
+        {
+            "normalizedLocation": "Yankeeton, Sample State, IND",
+            "countryIso2a": "IN",
+            "type": "VIRTUAL",
+        },
     ]
     return {
         "id_icims": job_id,

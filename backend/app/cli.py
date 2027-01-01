@@ -14,6 +14,8 @@ from app.enums import Platform
 from app.event_loop import run_async
 from app.matching.check import check_ai
 from app.models.auth import User, email_matches
+from app.places.load import load_places
+from app.presets.companies import set_preset_companies
 from app.presets.starters import add_starter_presets
 from app.queue import queue_app
 from app.scrapers.base import Board
@@ -36,6 +38,10 @@ def parse_arguments() -> argparse.Namespace:
     commands.add_parser("init-db")
     commands.add_parser("make-admin").add_argument("email")
     commands.add_parser("import-companies").add_argument("path", type=Path)
+    commands.add_parser("load-places")
+    preset = commands.add_parser("set-preset-companies")
+    preset.add_argument("preset")
+    preset.add_argument("path", type=Path)
     board = commands.add_parser("check-board")
     board.add_argument("platform", choices=list(Platform))
     board.add_argument("board_id")
@@ -96,6 +102,19 @@ async def import_companies_command(arguments: argparse.Namespace) -> None:
         await session.commit()
 
 
+async def load_places_command(arguments: argparse.Namespace) -> None:
+    async with session_factory() as session:
+        places = await load_places(session)
+        await session.commit()
+    print(f"Loaded {len(places.zip_codes)} zip codes and {len(places.towns)} towns")
+
+
+async def set_preset_companies_command(arguments: argparse.Namespace) -> None:
+    async with session_factory() as session:
+        print(await set_preset_companies(session, arguments.preset, arguments.path))
+        await session.commit()
+
+
 async def check_board_command(arguments: argparse.Namespace) -> None:
     result = await test_board(
         Board(Platform(arguments.platform), arguments.board_id, arguments.host)
@@ -119,6 +138,8 @@ async def make_admin(email: str) -> None:
 COMMANDS = {
     "make-admin": make_admin_command,
     "import-companies": import_companies_command,
+    "load-places": load_places_command,
+    "set-preset-companies": set_preset_companies_command,
     "check-board": check_board_command,
     "check-ai": check_ai_command,
 }

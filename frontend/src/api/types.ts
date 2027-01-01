@@ -112,7 +112,6 @@ export interface User {
   id: string;
   email: string;
   username: string;
-  is_verified: boolean;
   is_admin: boolean;
   has_confirmed_profile: boolean;
 }
@@ -159,8 +158,18 @@ export interface ProfileFields {
 export interface Preset extends ProfileFields {
   id: number;
   name: string;
+  // 0 means that the preset covers every company.
+  company_count: number;
 }
-export interface Profile extends ProfileFields {
+export const MIN_RADIUS_MILES = 1;
+export const MAX_RADIUS_MILES = 500;
+export const DEFAULT_RADIUS_MILES = 30;
+export interface DistanceFields {
+  zip_code: string | null;
+  radius_miles: number | null;
+  include_remote: boolean;
+}
+export interface Profile extends ProfileFields, DistanceFields {
   preset_id: number | null;
   version: number;
   has_resume: boolean;
@@ -177,6 +186,7 @@ export interface JobListItem {
   title: string;
   company_name: string;
   location: string | null;
+  distance_miles: number | null;
   is_remote: boolean | null;
   salary: string | null;
   posted_at: string | null;
@@ -247,7 +257,9 @@ export interface Company {
   board_id: string;
   host: string | null;
   careers_url: string | null;
+  home_zip: string | null;
   is_active: boolean;
+  preset_ids: number[];
   last_run: BoardResult | null;
 }
 export interface BoardResult {
@@ -263,6 +275,8 @@ export interface BoardResult {
 }
 export interface Run {
   id: number;
+  // Null when the run covers every company.
+  preset_id: number | null;
   trigger: 'schedule' | 'manual';
   status: RunStatus;
   started_at: string | null;
@@ -281,14 +295,24 @@ export interface CompanyCreate {
   board_id: string;
   host?: string | null;
   careers_url?: string | null;
+  home_zip?: string | null;
+  preset_ids?: number[];
 }
 export interface CompanyUpdate extends Partial<CompanyCreate> {
   is_active?: boolean;
 }
-export interface CompanyQuery {
+export interface CompanyFilterValues {
   search?: string;
   platform?: Platform;
   is_active?: boolean;
+}
+export interface PresetCompaniesChange extends CompanyFilterValues {
+  on_preset: boolean;
+}
+export interface CompanyQuery extends CompanyFilterValues {
+  preset_id?: number;
+  // False finds the companies that are not on the preset.
+  on_preset?: boolean;
   page?: number;
 }
 export type CompanyPage = Page<Company>;

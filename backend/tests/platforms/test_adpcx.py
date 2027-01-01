@@ -19,10 +19,10 @@ async def test_a_posting_is_read_from_the_listing() -> None:
     assert job.title == "Store Manager"
     assert job.description == "Run the store.\nPay $50,000 - $60,000\n\nTwo years."
     assert job.salary == "$50,000 - $60,000"
-    assert job.location == "Cedar Rapids, IA, United States"
+    assert job.location == "Sample Rapids, IA, United States"
     assert job.country_codes == ["US"]
     assert job.posted_at == datetime(2026, 12, 24, 15, 32, 27, tzinfo=UTC)
-    assert abroad.location == "Washington D.C., DC; Humphreys, Korea"
+    assert abroad.location == "Sample D.C., DC; Hotelton, Korea"
     assert abroad.country_codes == ["KR"]
 
 

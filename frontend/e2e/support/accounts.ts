@@ -23,16 +23,13 @@ export async function logIn(request: APIRequestContext, username: string) {
   await postApi(request, '/auth/login', { identifier: username, password: DEMO_PASSWORD });
 }
 
-export async function signUpVerified(request: APIRequestContext) {
-  const account = makeAccount();
-  await postApi(request, '/auth/signup', account);
-  const link = await readEmailLink(account.email, 'verify');
-  await postApi(request, '/auth/verify', { token: new URL(link).searchParams.get('token') });
+export async function signUp(request: APIRequestContext) {
+  await postApi(request, '/auth/signup', makeAccount());
 }
 
-export async function readEmailLink(email: string, page: 'verify' | 'reset-password') {
+export async function readResetLink(email: string) {
   const printed = new RegExp(
-    `To: ${email}\\r?\\nSubject: [^\\n]+\\n\\r?\\n(\\S+/${page}\\?token=\\S+)`,
+    `To: ${email}\\r?\\nSubject: [^\\n]+\\n\\r?\\n(\\S+/reset-password\\?token=\\S+)`,
   );
   let link = '';
   await expect

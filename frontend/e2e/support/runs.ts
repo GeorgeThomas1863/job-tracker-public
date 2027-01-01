@@ -5,6 +5,7 @@ const FINISHED_AT = '2026-01-01T00:05:00Z';
 
 const RUN: Run = {
   id: 1,
+  preset_id: null,
   trigger: 'schedule',
   status: 'finished',
   started_at: '2026-01-01T00:00:00Z',

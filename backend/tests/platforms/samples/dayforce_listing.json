@@ -26,16 +26,16 @@
       "postingStartTimestampUTC": "2026-12-23T05:00:00+00:00",
       "postingLocations": [
         {
-          "formattedAddress": "Aberdeen Yard - 3189 Highway 5, Aberdeen, North Carolina",
+          "formattedAddress": "Abbeyton Yard - 100 Sample Road, Abbeyton, North Carolina",
           "isoCountryCode": "US",
           "stateCode": "NC",
-          "cityName": "Aberdeen"
+          "cityName": "Abbeyton"
         },
         {
-          "formattedAddress": "Aberdeen, NC, USA",
+          "formattedAddress": "Abbeyton, NC, USA",
           "isoCountryCode": "US",
           "stateCode": "NC",
-          "cityName": "Aberdeen"
+          "cityName": "Abbeyton"
         }
       ]
     }

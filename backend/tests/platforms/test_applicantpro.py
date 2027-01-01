@@ -37,8 +37,8 @@ async def test_every_card_is_listed_whatever_order_its_lines_are_in() -> None:
     assert listing.is_complete
     first, second = listing.jobs
     assert (first.source_id, first.url, first.title) == ("101", JOB_URL, "Network Engineer")
-    assert (first.location, first.country_codes) == ("Tucker, GA, USA", ["US"])
-    assert (second.location, second.country_codes) == ("México D.F., MEX", ["MX"])
+    assert (first.location, first.country_codes) == ("Tangoton, GA, USA", ["US"])
+    assert (second.location, second.country_codes) == ("Pruéba D.F., MEX", ["MX"])
 
 
 async def test_fewer_cards_than_the_stated_total_is_incomplete() -> None:

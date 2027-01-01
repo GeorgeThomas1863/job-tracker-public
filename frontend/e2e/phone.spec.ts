@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { logIn, signUpVerified } from './support/accounts';
+import { logIn, signUp } from './support/accounts';
 import { createOwnProfile, jobRows } from './support/pages';
 import { mockRuns } from './support/runs';
 import { expect, test } from './support/test';
@@ -13,7 +13,7 @@ test('signup fits a phone screen', async ({ page }) => {
 });
 
 test('the preset choice, profile form and resume fill fit a phone screen', async ({ page }) => {
-  await signUpVerified(page.request);
+  await signUp(page.request);
   await page.goto('/profile');
   await expect(page.getByRole('button', { name: 'Use the CTI preset' })).toBeVisible();
   await expectNothingOverflows(page);
@@ -36,10 +36,35 @@ for (const path of ['/jobs', '/applications']) {
   });
 }
 
+test('distance can be saved on a phone without sideways scrolling (AC-22)', async ({ page }) => {
+  await signUp(page.request);
+  await page.goto('/profile');
+  const distance = page.getByRole('form', { name: 'Distance', exact: true });
+  await distance.getByLabel('Zip code').fill('00011');
+  await distance.getByLabel('Miles', { exact: true }).fill('25');
+  await distance.getByLabel('Include remote jobs').uncheck();
+  await distance.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(distance.getByRole('status')).toHaveText('Distance saved.');
+  await expectNothingOverflows(page);
+  await page.getByRole('button', { name: 'Use the Nursing preset' }).click();
+  await expect(page.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
+  await expect(distance.getByLabel('Zip code')).toHaveValue('00011');
+  await expectNothingOverflows(page);
+  await distance.getByLabel('Miles', { exact: true }).fill('500');
+  await distance.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(distance.getByRole('status')).toHaveText('Distance saved.');
+  await expectNothingOverflows(page);
+});
+
 test('the companies page fits a phone screen', async ({ page }) => {
   await logIn(page.request, 'admin');
   await page.goto('/admin/companies');
   await expect(jobRows(page).first()).toBeVisible();
+  await expectNothingOverflows(page);
+
+  await page.getByRole('button', { name: /^CTI/ }).click();
+  await page.getByRole('button', { name: 'Not on CTI' }).click();
+  await expect(page.getByRole('button', { name: /^Add all/ })).toBeVisible();
   await expectNothingOverflows(page);
 });
 

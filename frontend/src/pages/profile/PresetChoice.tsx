@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import type { Preset } from '../../api/types';
 import { Button } from '../../components/Button';
 import { FormError } from '../../components/FormError';
-import { useChoosePreset } from './useProfile';
+import { useChoosePreset, useIsProfileChanging } from './useProfile';
 import styles from './ProfilePage.module.css';
 
 interface PresetChoiceProps {
@@ -13,6 +13,7 @@ interface PresetChoiceProps {
 
 export default function PresetChoice({ userId, presets, onOwn }: PresetChoiceProps) {
   const navigate = useNavigate();
+  const isChanging = useIsProfileChanging();
   const choose = useChoosePreset(userId, () => void navigate('/jobs'));
   return (
     <div className={styles.page}>
@@ -22,7 +23,7 @@ export default function PresetChoice({ userId, presets, onOwn }: PresetChoicePro
           <li key={preset.id}>
             <Button
               busy={choose.isPending && choose.variables === preset.id}
-              disabled={choose.isPending}
+              disabled={isChanging}
               onClick={() => choose.mutate(preset.id)}
             >
               Use the {preset.name} preset
@@ -30,7 +31,7 @@ export default function PresetChoice({ userId, presets, onOwn }: PresetChoicePro
           </li>
         ))}
         <li>
-          <Button variant="secondary" disabled={choose.isPending} onClick={onOwn}>
+          <Button variant="secondary" disabled={isChanging} onClick={onOwn}>
             Create my own profile
           </Button>
         </li>

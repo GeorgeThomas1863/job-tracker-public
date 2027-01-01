@@ -53,7 +53,7 @@ async def test_a_row_gives_the_fields_the_site_shows() -> None:
 
     assert (job.source_id, job.url, job.title) == ("1", JOB_URL, "Engineer 1")
     assert job.department == "Research"
-    assert job.location == "Oslo, Norway"
+    assert job.location == "Uniformby, Norway"
     assert job.country_codes == ["NO"]
     assert job.posted_at is None
 
@@ -172,7 +172,7 @@ def row(number: int) -> dict:
         "reqid": str(number),
         "jobtitle": f"Engineer {number}",
         "department": "Research",
-        "formtext2": "Oslo",
+        "formtext2": "Uniformby",
         "formtext3": "Science",
         "formtext4": "Norway ",
         "formtext5": "Norway",

@@ -15,10 +15,7 @@ SESSION_COOKIE = "session"
 TOKEN_BYTES = 32
 SESSION_LIFETIME = timedelta(days=30)
 LINK_COOLDOWN = timedelta(minutes=1)
-LINK_LIFETIMES = {
-    EmailTokenPurpose.verify: timedelta(hours=24),
-    EmailTokenPurpose.reset: timedelta(hours=1),
-}
+LINK_LIFETIMES = {EmailTokenPurpose.reset: timedelta(hours=1)}
 
 
 async def create_session(session: AsyncSession, user_id: UUID) -> str:

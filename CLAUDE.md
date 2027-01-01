@@ -12,7 +12,7 @@ This file is public. Notes about one person's machine go in `CLAUDE.local.md`, w
 | 5433 | Throwaway test PostgreSQL. Claude may start and stop it |
 | 5183, 8010 | Browser tests, which start and stop their own servers |
 
-Never touch any other PostgreSQL server: it may hold real data.
+Any other PostgreSQL server may hold real data. Claude may query it, but must ask before changing anything in it.
 
 ## Testing
 
@@ -47,7 +47,10 @@ Stop it when done, with the same script and `stop`. If it was already running be
 - The worker takes scrape and match tasks from a Procrastinate queue kept in the same PostgreSQL (`backend/app/queue.py`, `tasks.py`).
 - One scraper per platform: `backend/app/scrapers/platforms/<platform>.py`, found by its name in the `Platform` enum. It must expose `fetcher`. Shared helpers sit in the same folder (`requesting.py`, `listings.py`, `fields.py`, `embedded_job.py`, `html_boards.py`).
 - A scraper may report `is_complete` only when every page loaded and the count reaches any total the site gives. A false "complete" closes real jobs.
-- A preset's values are copied into the profile of every user on it (`backend/app/presets/service.py`), because matching reads only `profiles`. Change a preset through `edit_preset`, never by updating the table alone.
+- The distance rule lives in `backend/app/places/area.py`. `jobs.placed_location` records the text used to place a job; a difference from `location` means it needs placing again.
+- A user's distance is never copied from a preset edit.
+- A preset's search values are copied into the profile of every user on it (`backend/app/presets/service.py`), because matching reads only `profiles`. Change a preset through `edit_preset`, never by updating the table alone.
+- A preset with no rows in `preset_companies` covers every company (`backend/app/presets/companies.py`). Search and scrape runs use `covers_company`. The job list calls `find_limiting_preset` first, because one combined condition makes it scan every job.
 - After adding a database migration, `python -m app.cli init-db` must be run again. It keeps existing data.
 
 ## Project rules

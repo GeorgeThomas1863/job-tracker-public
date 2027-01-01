@@ -24,6 +24,7 @@ export function JobRow({ job, onOpen }: { job: JobListItem; onOpen: (id: number)
       </td>
       <td className={styles.location} title={job.location ?? undefined}>
         {job.location}
+        {job.distance_miles !== null && `${job.location ? ' · ' : ''}${job.distance_miles} mi`}
       </td>
       <td className={styles.salary} title={job.salary ?? undefined}>
         {job.salary}

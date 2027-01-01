@@ -26,6 +26,8 @@ class ScrapeRun(Base):
     status: Mapped[RunStatus] = mapped_column(
         EnumText(RunStatus), default=RunStatus.queued, server_default="queued"
     )
+    # Set when the run covers only one preset's companies.
+    preset_id: Mapped[int | None] = mapped_column(ForeignKey("presets.id", ondelete="SET NULL"))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     boards_total: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

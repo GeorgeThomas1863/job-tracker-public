@@ -9,7 +9,7 @@ from app.scrapers.platforms import jobvite
 BOARD = Board(Platform.jobvite, "acme")
 URL = "https://jobs.jobvite.com/acme/job/o123"
 NAME = '<a href="/acme/job/o123">Engineer</a>'
-LOCATION = '<div class="jv-job-list-location">Paris, France</div>'
+LOCATION = '<div class="jv-job-list-location">Papaville, France</div>'
 
 
 @pytest.mark.parametrize(
@@ -17,7 +17,7 @@ LOCATION = '<div class="jv-job-list-location">Paris, France</div>'
     [
         (
             f'<table><tr><td class="jv-job-list-name">{NAME}</td><td '
-            'class="jv-job-list-location">Paris, France</td></tr></table>'
+            'class="jv-job-list-location">Papaville, France</td></tr></table>'
         ),
         (
             '<li><a class="row" href="/acme/job/o123"><div class="jv-job-list-name">'
@@ -32,7 +32,7 @@ async def test_lists_all_three_layouts(html: str) -> None:
     assert listing.is_complete
     job = listing.jobs[0]
     assert (job.source_id, job.url, job.title) == ("o123", URL, "Engineer")
-    assert job.location == "Paris, France"
+    assert job.location == "Papaville, France"
     assert job.country_codes == []
 
 

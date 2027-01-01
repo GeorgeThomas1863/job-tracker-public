@@ -17,9 +17,9 @@ async def test_every_position_is_listed_with_its_places() -> None:
     assert listing.is_complete
     first, second = listing.jobs
     assert (first.source_id, first.url) == ("e8ac32de82d9", JOB_URL)
-    assert (first.location, first.country_codes) == ("Chicago, IL; London, GB", ["US", "GB"])
+    assert (first.location, first.country_codes) == ("Charlieton, IL; Limaton, GB", ["US", "GB"])
     assert (first.is_remote, first.salary) == (True, "$20.13 / hour")
-    assert (second.location, second.is_remote, second.salary) == ("Portland, ME", False, None)
+    assert (second.location, second.is_remote, second.salary) == ("Portsample, ME", False, None)
 
 
 async def test_a_position_without_a_link_leaves_the_listing_incomplete() -> None:

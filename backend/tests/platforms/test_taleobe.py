@@ -32,7 +32,7 @@ async def test_pages_are_followed_until_no_next_link_remains() -> None:
     assert [job.source_id for job in listing.jobs] == ["15", "16", "25", "26"]
     assert listing.is_complete
     job = listing.jobs[0]
-    assert (job.url, job.title, job.location) == (JOB_URL, 'Engineer "I"', "US-MO-Independence")
+    assert (job.url, job.title, job.location) == (JOB_URL, 'Engineer "I"', "US-MO-Indiaton")
 
 
 async def test_without_a_location_column_no_location_is_guessed() -> None:
@@ -90,7 +90,7 @@ async def test_a_malformed_board_is_refused(board: Board) -> None:
 async def test_a_posting_is_read_from_its_embedded_job() -> None:
     posting = await fetch_posting(sample("taleobe_posting.html"))
     assert posting.description == "Make parts."
-    assert posting.location == "Independence, US-MO, US"
+    assert posting.location == "Indiaton, US-MO, US"
     assert posting.posted_at == datetime(2026, 10, 28, tzinfo=UTC)
 
 

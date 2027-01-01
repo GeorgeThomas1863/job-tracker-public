@@ -34,7 +34,7 @@ async def test_the_listing_is_one_request_on_the_boards_own_host(board: Board, o
     ]
     first, second = listing.jobs
     assert (first.location, first.department, first.is_remote) == (
-        "Madrid, Community of Madrid",
+        "Muestra, Community of Muestra",
         "Engineering",
         False,
     )

@@ -12,7 +12,7 @@ from app.scrapers.platforms import workday
 
 BOARD = Board(Platform.workday, "acme/careers", "acme.wd5.myworkdayjobs.com")
 SITE = "https://acme.wd5.myworkdayjobs.com/careers"
-JOB_URL = f"{SITE}/job/Austin/Engineer_R1"
+JOB_URL = f"{SITE}/job/Alphaton/Engineer_R1"
 
 
 @pytest.fixture(autouse=True)
@@ -76,10 +76,29 @@ async def test_a_posting_is_read_as_plain_text() -> None:
 
     posting = await fetch_posting(answer)
     assert requested == [
-        "https://acme.wd5.myworkdayjobs.com/wday/cxs/acme/careers/job/Austin/Engineer_R1"
+        "https://acme.wd5.myworkdayjobs.com/wday/cxs/acme/careers/job/Alphaton/Engineer_R1"
     ]
     assert posting.description == "Build the sensor.\nWrite C & C++"
     assert posting.posted_at == datetime(2026, 12, 20, tzinfo=UTC)
+    assert posting.location == (
+        "NC-TEST-TOWN, 1000 SAMPLE PKWY; "
+        "NC-FOXTON, 1000 SAMPLE CREEK BLVD, 2ND FL; North Carolina - Sample Point"
+    )
+
+
+@pytest.mark.parametrize("additional", [{}, {"additionalLocations": []}])
+async def test_a_posting_without_additional_places_keeps_its_location(
+    additional: dict,
+) -> None:
+    body = {
+        "jobPostingInfo": {
+            "jobDescription": "Care for patients.",
+            "location": "Alphaton, TX",
+            **additional,
+        }
+    }
+    posting = await fetch_posting(lambda *args, **kwargs: reply(body))
+    assert posting.location == "Alphaton, TX"
 
 
 @pytest.mark.parametrize(("body", "status"), [("", 404), ("", 410), ({}, 200)])

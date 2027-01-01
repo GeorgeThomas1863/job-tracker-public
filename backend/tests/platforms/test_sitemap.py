@@ -48,14 +48,18 @@ async def list_jobs(pages: dict) -> BoardListing:
     [
         (RADANCY, "102572085328", "Staff Software Engineer"),
         (f"{HOST}/us/en/job/R117668/Senior-AI-Engineer", "R117668", "Senior AI Engineer"),
-        (f"{HOST}/job/27170/process-engineer/Macon-Georgia/sys/16534", "16534", "Process Engineer"),
+        (
+            f"{HOST}/job/27170/process-engineer/Maxton-Georgia/sys/16534",
+            "16534",
+            "Process Engineer",
+        ),
         (f"{HOST}/en/job/test-lead-in-irvine-ca-jid-33195", "33195", "Test Lead"),
         (f"{HOST}/en/vacancy/data-lead-bltz7i3q_en", "bltz7i3q", "Data Lead"),
         (f"{HOST}/en/jobs/280748/sales-rep/", "280748", "Sales Rep"),
-        (f"{HOST}/job/Nampa-Conductor-Nampa%2C-ID-83651/1443193300/", "1443193300", ""),
+        (f"{HOST}/job/Nantown-Conductor-Nantown%2C-ID-00022/1443193300/", "1443193300", ""),
         (f"{HOST}/jobs/cyber-operator-fort-belvoir-r-189799-jobs--cyber--", "189799", ""),
         (f"{HOST}/careers/jobs/1422474600/", "1422474600", ""),
-        (f"{HOST}/jobs/engineer-atlanta-georgia", "engineer-atlanta-georgia", ""),
+        (f"{HOST}/jobs/engineer-sampleton-georgia", "engineer-sampleton-georgia", ""),
     ],
 )
 async def test_a_job_link_gives_its_id_and_a_title_only_when_it_stands_apart(

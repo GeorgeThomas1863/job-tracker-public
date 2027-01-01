@@ -1,7 +1,7 @@
 import logging
 from uuid import UUID
 
-from fastapi import BackgroundTasks, HTTPException
+from fastapi import HTTPException
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,23 +10,16 @@ from app.auth import email, login_limits, passwords, tokens
 from app.db import session_factory
 from app.enums import EmailTokenPurpose
 from app.models.auth import Session, User, email_matches
-from app.models.base import utc_now
 from app.models.profile import CONFIRMED_PROFILE, Profile
-from app.queue import defer_match
 from app.schemas import auth as schemas
 
 logger = logging.getLogger(__name__)
 
 
-async def signup(
-    session: AsyncSession, body: schemas.SignupRequest, tasks: BackgroundTasks
-) -> tuple[schemas.User, str]:
+async def signup(session: AsyncSession, body: schemas.SignupRequest) -> tuple[schemas.User, str]:
     user = await add_user(session, body)
-    link_token = await tokens.issue_link(session, user.id, EmailTokenPurpose.verify)
     session_token = await tokens.create_session(session, user.id)
     await session.commit()
-    # Sent after the response: a mail failure must not fail an account that already exists.
-    tasks.add_task(email.send_verification, user.email, link_token)
     return await describe_user(session, user), session_token
 
 
@@ -39,25 +32,6 @@ async def add_user(session: AsyncSession, body: schemas.SignupRequest) -> User:
     except IntegrityError as error:
         raise HTTPException(409, "Email or username already in use") from error
     return user
-
-
-async def verify(session: AsyncSession, link_token: str) -> None:
-    user = await tokens.consume_link(session, link_token, EmailTokenPurpose.verify)
-    user.verified_at = user.verified_at or utc_now()
-    await session.commit()
-    # Read after the commit, so a profile confirmed at the same moment is not missed.
-    if await has_confirmed_profile(session, user.id):
-        await defer_match(user.id)
-
-
-async def resend_verification(session: AsyncSession, user: User) -> None:
-    if user.verified_at is not None:
-        return
-    if await tokens.was_link_just_issued(session, user.id, EmailTokenPurpose.verify):
-        raise HTTPException(429, "Wait a minute before asking for another email")
-    link_token = await tokens.issue_link(session, user.id, EmailTokenPurpose.verify)
-    await session.commit()
-    await email.send_verification(user.email, link_token)
 
 
 async def login(
@@ -158,7 +132,6 @@ async def describe_user(session: AsyncSession, user: User) -> schemas.User:
         id=user.id,
         email=user.email,
         username=user.username,
-        is_verified=user.verified_at is not None,
         is_admin=user.is_admin,
         has_confirmed_profile=await has_confirmed_profile(session, user.id),
     )

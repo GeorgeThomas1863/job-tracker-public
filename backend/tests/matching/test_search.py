@@ -2,11 +2,11 @@ from collections.abc import Callable
 from datetime import timedelta
 
 import pytest
-from builders import add_match
+from builders import add_match, save
 
 from app.db import session_factory
 from app.matching.search import passes_search, queue_new_matches
-from app.models import Profile
+from app.models import Company, JobPlace, Profile, ZipCode
 from app.models.base import utc_now
 
 LONG_AGO = utc_now() - timedelta(days=40)
@@ -109,7 +109,13 @@ async def test_only_failed_rows_are_queued_again(add_seeker, add_job, matches_of
     jobs = {state: await add_job() for state in ("graded", "rejected", "failed")}
     for state, job in jobs.items():
         await add_match(
-            user.id, job.id, match_state=state, status="applied", notes="mine", error="old"
+            user.id,
+            job.id,
+            match_state=state,
+            status="applied",
+            notes="mine",
+            error="old",
+            quick_score=10,
         )
     async with session_factory() as session:
         profile = await session.get(Profile, user.id)
@@ -133,3 +139,51 @@ async def test_one_job_is_checked_against_the_current_search(add_seeker, add_job
         assert await passes_search(session, profile, job.id)
         profile.excluded_title_words = ["nurse"]
         assert not await passes_search(session, profile, job.id)
+
+
+@pytest.mark.parametrize("radius,expected", [(30, True), (20, False)])
+async def test_distance_checks_the_nearest_of_several_places(
+    search, add_seeker, add_job, radius, expected
+):
+    await save(ZipCode(code="00013", latitude=10.0, longitude=-40.0))
+    job = await add_job()
+    for latitude in (40.0, 10.347):
+        await save(JobPlace(job_id=job.id, latitude=latitude, longitude=-40.0))
+    fields = {"zip_code": "00013", "radius_miles": radius}
+    assert await search("nurse", **fields) == ({job.id} if expected else set())
+    user = await add_seeker("nurse", **fields)
+    async with session_factory() as session:
+        profile = await session.get(Profile, user.id)
+        assert await passes_search(session, profile, job.id) is expected
+
+
+@pytest.mark.parametrize("include_remote", [True, False])
+async def test_distance_requires_remote_opt_in_and_a_known_place_or_company_home(
+    search, add_job, include_remote
+):
+    await save(ZipCode(code="00013", latitude=10.0, longitude=-40.0))
+    remote = await add_job(is_remote=True)
+    await add_job(is_remote=None)
+    await add_job(location="Building A")
+    home_job = await add_job(location="Building B")
+    far = await add_job(is_remote=None)
+    await save(JobPlace(job_id=far.id, latitude=40, longitude=-40.0))
+    async with session_factory() as session:
+        (await session.get(Company, home_job.company_id)).home_zip = "00013"
+        await session.commit()
+    expected = {home_job.id}
+    if include_remote:
+        expected.add(remote.id)
+    assert (
+        await search("nurse", zip_code="00013", radius_miles=30, include_remote=include_remote)
+        == expected
+    )
+
+
+async def test_remote_only_ignores_distance(search, add_job):
+    remote = await add_job(is_remote=True)
+    unknown = await add_job(is_remote=None)
+    await add_job(is_remote=False)
+    assert await search(
+        "nurse", remote_only=True, zip_code="00013", radius_miles=30, include_remote=False
+    ) == {remote.id, unknown.id}

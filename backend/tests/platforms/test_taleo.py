@@ -11,9 +11,9 @@ from app.scrapers.platforms import taleo
 
 BOARD = Board(Platform.taleo, "acme/external")
 BASE = "https://acme.taleo.net/careersection/external"
-PLANT = "152041!|!Plant Helper!|!152041!|!Plant Helper!|!152041!|!152041!|!152041!|!FOS00L6!|!Missouri-Weston!|!false!|!!|!Jul 21, 2026"
-EPP = "765432!|!EPP1042!|!Senior%20Grid%20Engineer%20%26amp%3B%20Planner!|!765432!|!Senior%20Grid%20Engineer%20%26amp%3B%20Planner!|!765432!|!false!|!765432!|!Texas-El Paso!|!Jul 19, 2026"
-SCHNEIDER = "652040!|!Mgr - IT Enterprise Architecture!|!652040!|!Mgr - IT Enterprise Architecture!|!652040!|!Full-time!|!USA-WISCONSIN-Green Bay!|!false!|!Apply!|!652040!|!Submission for the position%5C: Mgr - IT Enterprise Architecture - (Job Number%5C: 263849)"
+PLANT = "152041!|!Plant Helper!|!152041!|!Plant Helper!|!152041!|!152041!|!152041!|!FOS00L6!|!Missouri-Victorton!|!false!|!!|!Jul 21, 2026"
+EPP = "765432!|!EPP1042!|!Senior%20Grid%20Engineer%20%26amp%3B%20Planner!|!765432!|!Senior%20Grid%20Engineer%20%26amp%3B%20Planner!|!765432!|!false!|!765432!|!Texas-El Sample!|!Jul 19, 2026"
+SCHNEIDER = "652040!|!Mgr - IT Enterprise Architecture!|!652040!|!Mgr - IT Enterprise Architecture!|!652040!|!Full-time!|!USA-WISCONSIN-Sample Bay!|!false!|!Apply!|!652040!|!Submission for the position%5C: Mgr - IT Enterprise Architecture - (Job Number%5C: 263849)"
 
 
 def stream(rows: list[str], total: int) -> str:
@@ -40,7 +40,7 @@ async def test_all_pages_and_tenant_column_orders_are_preserved() -> None:
     assert [job.source_id for job in listing.jobs] == ["FOS00L6", "EPP1042", "263849"]
     first = listing.jobs[0]
     assert first.title == "Plant Helper"
-    assert first.location == "Weston, Missouri"
+    assert first.location == "Victorton, Missouri"
     assert first.country_codes == []
     assert first.posted_at == datetime(2026, 7, 21, tzinfo=UTC)
     assert listing.jobs[1].title == "Senior Grid Engineer & Planner"
@@ -176,7 +176,7 @@ async def test_a_timeout_is_a_board_error_not_a_removed_job(
 
 async def test_hyphenated_titles_and_repeated_location_labels_remain_titles() -> None:
     row = PLANT.replace("Plant Helper", "Part-Time QA/QC Technician")
-    row += "!|!Position available in other locations%5C: Kansas-Topeka!|!Position available in other locations%5C: Kansas-Topeka"
+    row += "!|!Position available in other locations%5C: Kansas-Tapeton!|!Position available in other locations%5C: Kansas-Tapeton"
     async with fake_site(lambda *a, **k: reply(stream([row], 1))) as http:
         listing = await taleo.fetcher.list_jobs(BOARD, http)
     assert listing.jobs[0].title == "Part-Time QA/QC Technician"
@@ -212,7 +212,7 @@ async def test_repeated_locations_are_not_used_as_a_missing_title(
 ) -> None:
     bad = (
         "999999!|!!|!999999!|!!|!999999!|!999999!|!999999!|!BAD001!|!"
-        "Missouri-Weston!|!Missouri-Weston!|!false!|!Jul 21, 2026"
+        "Missouri-Victorton!|!Missouri-Victorton!|!false!|!Jul 21, 2026"
     )
     async with fake_site(lambda *args, **kwargs: reply(stream([PLANT, bad], 2))) as http:
         listing = await taleo.fetcher.list_jobs(BOARD, http)
@@ -222,7 +222,7 @@ async def test_repeated_locations_are_not_used_as_a_missing_title(
 
 
 async def test_repeated_locations_do_not_make_a_valid_title_ambiguous() -> None:
-    row = PLANT + "!|!Missouri-Weston"
+    row = PLANT + "!|!Missouri-Victorton"
     async with fake_site(lambda *args, **kwargs: reply(stream([row], 1))) as http:
         listing = await taleo.fetcher.list_jobs(BOARD, http)
     assert [job.title for job in listing.jobs] == ["Plant Helper"]

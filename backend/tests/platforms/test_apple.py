@@ -25,7 +25,7 @@ async def test_every_page_is_listed_up_to_the_total() -> None:
     first, pipeline = listing.jobs[0], listing.jobs[2]
     assert first.url == JOB_URL
     assert pipeline.url == "https://jobs.apple.com/en-us/details/300/engineer"
-    assert first.location == "Cupertino, California, United States"
+    assert first.location == "Quebecton, California, United States"
     assert (first.country_codes, first.is_remote) == (["US"], True)
 
 
@@ -123,7 +123,7 @@ def row(row_id: str) -> dict:
         "homeOffice": True,
         "locations": [
             {
-                "name": "Cupertino",
+                "name": "Quebecton",
                 "stateProvince": "California",
                 "countryName": "United States",
                 "countryID": "iso-country-USA",

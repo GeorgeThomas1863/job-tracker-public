@@ -143,7 +143,6 @@ async def create_user(
     email: str | None = None,
     username: str | None = None,
     password: str = "correct-password",
-    verified: bool = True,
     is_admin: bool = False,
     **values: object,
 ):
@@ -152,7 +151,6 @@ async def create_user(
         email=email or f"user-{suffix}@example.com",
         username=username or f"user-{suffix}",
         password_hash=PasswordHash.recommended().hash(password),
-        verified_at=datetime.now(UTC) if verified else None,
         is_admin=is_admin,
         **values,
     )

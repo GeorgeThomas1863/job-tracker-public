@@ -8,9 +8,12 @@ from app.models.search_fields import (
     DEFAULT_CURRENCY,
     DEFAULT_POSTING_AGE_DAYS,
     MAX_POSTING_AGE_DAYS,
+    MAX_RADIUS_MILES,
+    MIN_RADIUS_MILES,
 )
 from app.schemas.common import CountInt, Schema
 
+ZipCode = Annotated[str, Field(pattern=r"^[0-9]{5}$")]
 ProfileText = Annotated[str, Field(max_length=4000)]
 MAX_ENTRIES = 50
 MAX_ENTRY_LENGTH = 100
@@ -22,6 +25,12 @@ TEXT_LIST_FIELDS = (
     "preferred_industries",
     "skills",
 )
+
+
+class DistanceFields(Schema):
+    zip_code: ZipCode | None = None
+    radius_miles: int | None = Field(default=None, ge=MIN_RADIUS_MILES, le=MAX_RADIUS_MILES)
+    include_remote: bool = True
 
 
 class ProfileFields(Schema):
@@ -64,7 +73,7 @@ class ProfileUpdate(ProfileFields):
         return self
 
 
-class Profile(ProfileFields):
+class Profile(ProfileFields, DistanceFields):
     preset_id: int | None = None
     version: int = 0
     has_resume: bool = False

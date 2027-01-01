@@ -12,19 +12,12 @@ import styles from './ProfilePage.module.css';
 
 interface ResumeFillProps {
   userId: string;
-  isVerified: boolean;
   hasResume: boolean;
   filled: ProfileField[] | null;
   onDraft: (draft: ProfileFields) => void;
 }
 
-export default function ResumeFill({
-  userId,
-  isVerified,
-  hasResume,
-  filled,
-  onDraft,
-}: ResumeFillProps) {
+export default function ResumeFill({ userId, hasResume, filled, onDraft }: ResumeFillProps) {
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState('');
   const draft = useDraftProfile(userId, onDraft);
@@ -37,13 +30,7 @@ export default function ResumeFill({
           Your resume text and profile are sent to Anthropic for drafting and scoring. The file
           itself is not kept.
         </p>
-        {!isVerified && (
-          <Notice tone="warning">
-            Verify your email first to fill in from a resume. You can still fill in and save the
-            form.
-          </Notice>
-        )}
-        <fieldset disabled={!isVerified || draft.isPending}>
+        <fieldset disabled={draft.isPending}>
           <TextField
             label="Resume file (PDF or DOCX, up to 5 MB)"
             type="file"

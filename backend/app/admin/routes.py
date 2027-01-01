@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.admin import companies, runs
+from app.admin import companies, preset_companies, runs
 from app.auth.dependencies import admin_user
 from app.db import DbSession
 from app.schemas import admin as schemas
@@ -35,6 +35,13 @@ async def test_company(company_id: RecordId, session: DbSession) -> schemas.Comp
     return await companies.test_company(session, company_id)
 
 
+@router.post("/presets/{preset_id}/companies", status_code=204)
+async def change_preset_companies(
+    preset_id: RecordId, body: schemas.PresetCompaniesChange, session: DbSession
+) -> None:
+    await preset_companies.change_preset_companies(session, preset_id, body)
+
+
 @router.get("/runs", response_model=Page[schemas.Run])
 async def list_runs(
     session: DbSession, page: Annotated[PageNumber, Query()] = 1
@@ -43,8 +50,8 @@ async def list_runs(
 
 
 @router.post("/runs", response_model=schemas.Run, status_code=201)
-async def start_run(session: DbSession) -> schemas.Run:
-    return await runs.start_run(session)
+async def start_run(session: DbSession, body: schemas.RunStart | None = None) -> schemas.Run:
+    return await runs.start_run(session, body.preset_id if body else None)
 
 
 @router.get("/runs/{run_id}", response_model=schemas.RunDetail)

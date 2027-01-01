@@ -34,7 +34,7 @@ async def test_every_page_is_listed_with_the_session_the_career_page_holds() -> 
     assert searches == [0, 40]
     job = listing.jobs[0]
     assert (job.source_id, job.url) == ("1", f"{PORTAL}/jobs/1")
-    assert job.location == "Reno, NV; Austin, TX"
+    assert job.location == "Sierraton, NV; Alphaton, TX"
     assert job.is_remote
 
 
@@ -86,7 +86,7 @@ async def test_a_board_outside_paycom_is_refused(board: Board) -> None:
 async def test_a_posting_joins_the_description_and_qualifications() -> None:
     posting = await fetch_posting(json.loads(sample("paycom_posting.json")))
     assert posting.description == "Build games.\n\nFive years of C++."
-    assert posting.location == "Reno Studio - Reno, NV 89521; Remote - Austin, TX 78701"
+    assert posting.location == "Sierraton Studio - Sierraton, NV 00019; Remote - Alphaton, TX 00011"
     assert posting.salary == "$85,000.00 - $95,000.00 Salary/year"
     assert posting.posted_at == datetime(2026, 12, 20, tzinfo=UTC)
 
@@ -139,7 +139,7 @@ def previews(first: int, last: int) -> list[dict]:
             {
                 "jobId": number,
                 "jobTitle": f"Developer {number}",
-                "locations": "Reno, NV; Austin, TX",
+                "locations": "Sierraton, NV; Alphaton, TX",
                 "remoteType": "Fully Remote",
                 "postedOn": "",
             }

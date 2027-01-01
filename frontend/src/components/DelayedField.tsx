@@ -23,10 +23,11 @@ export function DelayedField({ value, onCommit, ...props }: DelayedFieldProps) {
     return () => clearTimeout(timer);
   }, [draft, value, isEmptyNumber, onCommit]);
 
-  function commitEmptyNumber() {
-    if (!isEmptyNumber) return;
-    setDraft(value);
-    onCommit('');
+  // Leaving the field commits at once, so a button clicked next never acts on the old value.
+  function commitNow() {
+    if (draft === value) return;
+    if (isEmptyNumber) setDraft(value);
+    onCommit(draft);
   }
 
   return (
@@ -34,7 +35,7 @@ export function DelayedField({ value, onCommit, ...props }: DelayedFieldProps) {
       {...props}
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
-      onBlur={commitEmptyNumber}
+      onBlur={commitNow}
     />
   );
 }

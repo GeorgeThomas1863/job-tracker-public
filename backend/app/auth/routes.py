@@ -12,21 +12,11 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/signup", status_code=201)
 async def signup(
-    body: schemas.SignupRequest, response: Response, tasks: BackgroundTasks, session: DbSession
+    body: schemas.SignupRequest, response: Response, session: DbSession
 ) -> schemas.User:
-    user, token = await service.signup(session, body, tasks)
+    user, token = await service.signup(session, body)
     set_session_cookie(response, token)
     return user
-
-
-@router.post("/verify", status_code=204)
-async def verify(body: schemas.TokenRequest, session: DbSession) -> None:
-    await service.verify(session, body.token)
-
-
-@router.post("/resend-verification", status_code=204)
-async def resend_verification(user: CurrentUser, session: DbSession) -> None:
-    await service.resend_verification(session, user)
 
 
 @router.post("/login")

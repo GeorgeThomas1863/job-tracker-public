@@ -26,7 +26,7 @@ async def test_every_job_in_every_country_is_listed() -> None:
     assert first.posted_at == datetime(2026, 12, 1, tzinfo=UTC)
     assert (second.department, second.location, second.is_remote) == (
         None,
-        "Berlin, Germany",
+        "Betaburg, Germany",
         False,
     )
 

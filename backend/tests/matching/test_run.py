@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import builders
 import pytest
-from builders import add_company, add_match
+from builders import add_company, add_match, save
 
 from app.ai import client
 from app.ai.fake import fake_answers
@@ -11,7 +11,7 @@ from app.enums import AiPurpose, DescriptionState, Platform
 from app.matching import quick_check as quick_check_step
 from app.matching import run
 from app.matching.run import match_user
-from app.models import Job, Profile, UserJob
+from app.models import Job, JobPlace, Profile, UserJob, ZipCode
 from app.models.base import utc_now
 from app.profile.service import rescore_matches
 from app.scrapers.base import JobPosting
@@ -83,9 +83,8 @@ async def test_a_nurse_and_an_accountant_get_different_matches(
     assert set(await matches_of(accountant)) == {books.id}
 
 
-@pytest.mark.parametrize("who", [{"verified": False}, {"confirmed": False}])
-async def test_users_who_are_not_ready_are_skipped(add_seeker, add_job, matches_of, who) -> None:
-    user = await add_seeker("nurse", **who)
+async def test_an_unconfirmed_profile_is_skipped(add_seeker, add_job, matches_of) -> None:
+    user = await add_seeker("nurse", confirmed=False)
     await add_job()
 
     await match_user(user.id)
@@ -388,3 +387,66 @@ async def test_the_prompt_holds_filled_fields_and_marks_off_the_posting(
     assert "Skills:" not in system
     assert prompt.count("</job_posting>") == 1
     assert len(prompt) < 31_000
+
+
+@pytest.mark.parametrize("location", ["3 Locations", "", None])
+async def test_vague_location_is_read_then_rechecked_without_paying_for_far_work(
+    add_seeker, add_job, matches_of, paid_calls, monkeypatch, location
+):
+    await save(ZipCode(code="00013", latitude=10.0, longitude=-40.0))
+    user = await add_seeker("nurse", zip_code="00013", radius_miles=30)
+    job = await add_job(
+        location=location, description=None, description_state=DescriptionState.pending
+    )
+    reads = []
+
+    async def read_far_place(job_id, http):
+        reads.append(job_id)
+        async with session_factory() as session:
+            posting = await session.get(Job, job_id)
+            posting.description = "Care for patients"
+            posting.location = "Far town, NC"
+            posting.description_state = DescriptionState.fetched
+            session.add(JobPlace(job_id=job_id, latitude=10.347, longitude=-40.0))
+            await session.commit()
+
+    monkeypatch.setattr(run, "ensure_description", read_far_place)
+    async with session_factory() as session:
+        (await session.get(Profile, user.id)).radius_miles = 20
+        await session.commit()
+    await match_user(user.id)
+    assert reads == [job.id]
+    assert await paid_calls(user) == []
+    assert (await matches_of(user))[job.id].match_state == "rejected"
+
+    async with session_factory() as session:
+        (await session.get(Profile, user.id)).radius_miles = 30
+        await session.commit()
+    monkeypatch.setattr(run, "ensure_description", ensure_description)
+    await match_user(user.id)
+    calls = await paid_calls(user)
+    assert calls == [(job.id, "quick_check"), (job.id, "grade")]
+    assert (await matches_of(user))[job.id].match_state == "graded"
+    await match_user(user.id)
+    assert await paid_calls(user) == calls
+    assert reads == [job.id]
+
+
+async def test_widening_distance_scores_new_jobs_once(add_seeker, add_job, paid_calls, matches_of):
+    await save(ZipCode(code="00013", latitude=10.0, longitude=-40.0))
+    user = await add_seeker("nurse", zip_code="00013", radius_miles=20)
+    near = await add_job()
+    farther = await add_job()
+    await save(JobPlace(job_id=near.id, latitude=10.0, longitude=-40.0))
+    await save(JobPlace(job_id=farther.id, latitude=10.347, longitude=-40.0))
+    await match_user(user.id)
+    assert set(await matches_of(user)) == {near.id}
+    async with session_factory() as session:
+        (await session.get(Profile, user.id)).radius_miles = 30
+        await session.commit()
+    await match_user(user.id)
+    await match_user(user.id)
+    calls = await paid_calls(user)
+    for job in (near, farther):
+        assert calls.count((job.id, "quick_check")) == 1
+        assert calls.count((job.id, "grade")) == 1

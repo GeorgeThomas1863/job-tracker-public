@@ -29,7 +29,7 @@ async def test_lists_domestic_and_international_jobs_without_fetching_details() 
     assert first.country_codes == ["US"]
     assert first.is_remote is True
     assert first.posted_at is None
-    assert second.location == "Berlin, Germany"
+    assert second.location == "Betaburg, Germany"
     assert second.country_codes == ["DE"]
     assert second.is_remote is None
     assert requested == ["https://testco.bamboohr.com/careers/list"]
@@ -62,7 +62,7 @@ async def test_posting_supplies_the_date_and_international_location() -> None:
     posting = await fetch_posting(sample("bamboohr_posting.json"))
     assert posting.description == "Build useful things.\nWork worldwide."
     assert posting.posted_at == datetime(2026, 12, 20, tzinfo=UTC)
-    assert posting.location == "Berlin, Germany"
+    assert posting.location == "Betaburg, Germany"
 
 
 @pytest.mark.parametrize("body,status", [("Blocked", 403), ("<html>Checking</html>", 200)])

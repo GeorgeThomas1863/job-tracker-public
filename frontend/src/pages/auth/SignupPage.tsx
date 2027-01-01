@@ -1,13 +1,15 @@
 import { Link } from 'react-router';
 import {
+  PASSWORD_MIN_LENGTH,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   USERNAME_PATTERN,
   type SignupRequest,
 } from '../../api/types';
+import { Field } from '../../components/Field';
 import { TextField } from '../../components/TextField';
+import { PasswordInput } from '../sitePassword/PasswordInput';
 import AuthLayout from './AuthLayout';
-import NewPasswordField from './NewPasswordField';
 import SubmitForm from './SubmitForm';
 import { useAuthenticate } from './useAuthRequest';
 
@@ -38,7 +40,17 @@ export default function SignupPage() {
           hint="Letters, numbers, underscores and hyphens."
           required
         />
-        <NewPasswordField label="Password" name="password" />
+        <Field label="Password" hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}>
+          {(control) => (
+            <PasswordInput
+              {...control}
+              name="password"
+              autoComplete="new-password"
+              minLength={PASSWORD_MIN_LENGTH}
+              required
+            />
+          )}
+        </Field>
       </SubmitForm>
       <nav>
         <span>

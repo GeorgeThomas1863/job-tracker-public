@@ -1,9 +1,12 @@
 from datetime import timedelta
 
 import pytest
+from builders import add_profile, save
 from sqlalchemy import text
 
+from app.db import session_factory
 from app.enums import JobStatus
+from app.models import Company, JobPlace, Profile, ZipCode
 from app.models.base import utc_now
 from app.queue import defer_match
 
@@ -43,7 +46,7 @@ async def test_a_shared_job_shows_each_user_only_his_or_her_own_tracking(
 
 
 async def test_applied_date_and_notes_stay_after_a_reload(api_client, make_user, login_as, add_job):
-    user = await make_user(verified=False)
+    user = await make_user()
     job = await add_job(user)
     await login_as(user)
     path = f"/api/jobs/{job.id}"
@@ -295,3 +298,60 @@ async def test_unstorable_job_requests_are_refused(api_client, make_user, login_
     await login_as(await make_user())
 
     assert (await api_client.get(path)).status_code == 422
+
+
+async def test_narrowing_distance_hides_far_jobs_but_keeps_tracking_and_nearest_distance(
+    api_client, make_user, login_as, add_job
+):
+    user = await make_user()
+    await login_as(user)
+    await save(ZipCode(code="00013", latitude=10.0, longitude=-40.0))
+    await add_profile(user.id, zip_code="00013", radius_miles=30)
+    near = await add_job(user, location="Two towns, NC", description_state="fetched")
+    far = await add_job(user, location="Far town, NC", description_state="fetched")
+    tracked = await add_job(user, status=JobStatus.applied, description_state="fetched")
+    remote = await add_job(user, is_remote=True, description_state="fetched")
+    unknown = await add_job(user, location="Building A", description_state="fetched")
+    for job in (near, far, tracked):
+        await save(JobPlace(job_id=job.id, latitude=10.347, longitude=-40.0))
+    await save(JobPlace(job_id=near.id, latitude=10.02, longitude=-40.0))
+    items = (await api_client.get("/api/jobs")).json()["items"]
+    assert {item["id"] for item in items} == {near.id, far.id, tracked.id, remote.id}
+    distances = {item["id"]: item["distance_miles"] for item in items}
+    assert distances == {near.id: 1, far.id: 24, tracked.id: 24, remote.id: None}
+    assert (await api_client.get(f"/api/jobs/{far.id}")).json()["distance_miles"] == 24
+    async with session_factory() as session:
+        profile = await session.get(Profile, user.id)
+        profile.radius_miles = 20
+        profile.include_remote = False
+        await session.commit()
+    items = (await api_client.get("/api/jobs")).json()["items"]
+    assert {item["id"] for item in items} == {near.id, tracked.id}
+    patched = await api_client.patch(f"/api/jobs/{far.id}", json={"status": "applied"})
+    assert patched.status_code == 200
+    assert patched.json()["distance_miles"] == 24
+    async with session_factory() as session:
+        profile = await session.get(Profile, user.id)
+        profile.zip_code = None
+        profile.radius_miles = None
+        await session.commit()
+    items = (await api_client.get("/api/jobs")).json()["items"]
+    assert {item["id"] for item in items} == {near.id, far.id, tracked.id, remote.id, unknown.id}
+    assert all(item["distance_miles"] is None for item in items)
+
+
+async def test_company_home_distance_is_shown_but_unplaced_remote_distance_is_null(
+    api_client, make_user, login_as, add_job
+):
+    user = await make_user()
+    await login_as(user)
+    await save(ZipCode(code="00013", latitude=10.0, longitude=-40.0))
+    await add_profile(user.id, zip_code="00013", radius_miles=30)
+    home = await add_job(user, location="Building A", description_state="fetched")
+    remote = await add_job(user, is_remote=True, description_state="fetched")
+    async with session_factory() as session:
+        for job in (home, remote):
+            (await session.get(Company, job.company_id)).home_zip = "00013"
+        await session.commit()
+    items = (await api_client.get("/api/jobs")).json()["items"]
+    assert {item["id"]: item["distance_miles"] for item in items} == {home.id: 0, remote.id: None}

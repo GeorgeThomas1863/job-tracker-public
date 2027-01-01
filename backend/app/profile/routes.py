@@ -4,14 +4,14 @@ from typing import Annotated
 from fastapi import APIRouter, Form, HTTPException, UploadFile
 
 from app.ai.client import AiCallFailed
-from app.auth.dependencies import CurrentUser, VerifiedUser
+from app.auth.dependencies import CurrentUser
 from app.db import DbSession
 from app.profile import service
 from app.profile.draft import DraftAlreadyRunning
 from app.profile.resume_text import ResumeRejected
 from app.schemas.common import Queued
 from app.schemas.presets import PresetChoice
-from app.schemas.profile import Profile, ProfileFields, ProfileUpdate
+from app.schemas.profile import DistanceFields, Profile, ProfileFields, ProfileUpdate
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 logger = logging.getLogger(__name__)
@@ -28,6 +28,11 @@ async def write_profile(fields: ProfileUpdate, user: CurrentUser, session: DbSes
     return await service.save_profile(session, user, fields)
 
 
+@router.put("/distance")
+async def write_distance(fields: DistanceFields, user: CurrentUser, session: DbSession) -> Profile:
+    return await service.save_distance(session, user, fields)
+
+
 @router.put("/preset")
 async def choose_preset(choice: PresetChoice, user: CurrentUser, session: DbSession) -> Profile:
     return await service.choose_preset(session, user, choice.preset_id)
@@ -35,7 +40,7 @@ async def choose_preset(choice: PresetChoice, user: CurrentUser, session: DbSess
 
 @router.post("/draft")
 async def draft(
-    user: VerifiedUser,
+    user: CurrentUser,
     session: DbSession,
     file: UploadFile | None = None,
     text: Annotated[str | None, Form()] = None,
@@ -58,5 +63,5 @@ async def remove_resume(user: CurrentUser, session: DbSession) -> None:
 
 
 @router.post("/rescore", status_code=202)
-async def rescore(user: VerifiedUser, session: DbSession) -> Queued:
+async def rescore(user: CurrentUser, session: DbSession) -> Queued:
     return Queued(queued=await service.rescore_matches(session, user.id))

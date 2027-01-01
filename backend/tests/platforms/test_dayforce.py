@@ -25,7 +25,7 @@ async def test_a_posting_is_read_from_the_listing() -> None:
     assert remote.location == "British Columbia, Canada"
     assert remote.country_codes == ["CA"]
     assert remote.posted_at == datetime(2026, 12, 22, 5, tzinfo=UTC)
-    assert office.location == "Aberdeen, NC, US"
+    assert office.location == "Abbeyton, NC, US"
     assert office.is_remote is None
 
 

@@ -4,10 +4,10 @@
       "id": 101,
       "title": "Account Executive",
       "department": "Sales",
-      "location": "Austin, Texas, United States",
+      "location": "Alphaton, Texas, United States",
       "locations": [
-        {"city": "Austin", "state": "Texas", "country": "United States", "country_code": "US"},
-        {"city": "London", "state": "Greater London", "country": "United Kingdom", "country_code": "GB"}
+        {"city": "Alphaton", "state": "Texas", "country": "United States", "country_code": "US"},
+        {"city": "Limaton", "state": "Greater Limaton", "country": "United Kingdom", "country_code": "GB"}
       ],
       "remote": false,
       "description": "<p>Sell things.</p>",

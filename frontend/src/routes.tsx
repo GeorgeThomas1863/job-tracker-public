@@ -8,7 +8,6 @@ import { LogoutPage } from './session/LogoutPage';
 import { useClearCacheOnUserChange } from './session/useClearCacheOnUserChange';
 import SignupPage from './pages/auth/SignupPage';
 import LoginPage from './pages/auth/LoginPage';
-import VerifyPage from './pages/auth/VerifyPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import ProfilePage from './pages/profile/ProfilePage';
@@ -29,7 +28,6 @@ export function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
-      <Route path="/verify" element={<VerifyPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/" element={<Navigate to="/jobs" replace />} />
       <Route element={<RequireLoggedIn />}>

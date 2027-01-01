@@ -38,7 +38,7 @@ async def test_every_page_and_every_country_is_listed() -> None:
     assert len(requested) == 2
     first = listing.jobs[0]
     assert (first.source_id, first.url, first.title) == ("100", JOB_URL, "Engineer & analyst")
-    assert first.location == "Berlin, Germany; Paris, France"
+    assert first.location == "Betaburg, Germany; Papaville, France"
     assert first.country_codes == ["DE"]
     assert first.is_remote
     assert first.posted_at == datetime(2026, 12, 20, tzinfo=UTC)
@@ -149,14 +149,14 @@ async def test_a_posting_is_read_from_either_api(older: bool) -> None:
             return reply(DISABLED, 403)
         detail = {
             "job_description" if older else "jobDescription": "<p>Build &amp; maintain.</p>",
-            "locations": ["Berlin, Germany"],
+            "locations": ["Betaburg, Germany"],
         }
         return reply(detail if older else {"data": detail})
 
     async with fake_site(answer) as http:
         posting = await eightfold.fetcher.fetch_posting(BOARD, JOB_URL, "100", http)
     assert posting.description == "Build & maintain."
-    assert posting.location == "Berlin, Germany"
+    assert posting.location == "Betaburg, Germany"
 
 
 @pytest.mark.parametrize("status", [404, 410])
@@ -233,7 +233,7 @@ def positions(first: int, last: int) -> list[dict]:
                 "id": number,
                 "name": "Engineer &amp; analyst",
                 "positionUrl": f"/careers/job/{number}",
-                "locations": ["Berlin, Germany", "Paris, France"],
+                "locations": ["Betaburg, Germany", "Papaville, France"],
                 "country": "DE",
                 "workLocationOption": "Remote",
                 "postedTs": 1797724800,

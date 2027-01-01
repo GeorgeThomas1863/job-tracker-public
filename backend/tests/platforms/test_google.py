@@ -26,7 +26,7 @@ async def test_every_page_is_listed_up_to_the_total() -> None:
 async def test_a_job_reads_its_own_fields() -> None:
     first = (await list_jobs([[job("7")]], total=1)).jobs[0]
     assert first.url == "https://www.google.com/about/careers/applications/jobs/results/7"
-    assert first.location == "Austin, TX, USA; Haifa, Israel"
+    assert first.location == "Alphaton, TX, USA; Hilltown, Israel"
     assert first.country_codes == ["US", "IL"]
     assert first.salary == "$150,000-$200,000"
     assert first.posted_at == datetime(2026, 12, 1, tzinfo=UTC)
@@ -72,8 +72,8 @@ def job(job_id: str) -> list:
     values[0], values[1] = job_id, "Engineer"
     values[3], values[4] = [None, "<p>Lead.</p>"], [None, "<p>Degree.</p>"]
     values[9] = [
-        ["Austin, TX, USA", [], "Austin", None, "TX", "US"],
-        ["Haifa, Israel", [], "Haifa", None, None, "IL"],
+        ["Alphaton, TX, USA", [], "Alphaton", None, "TX", "US"],
+        ["Hilltown, Israel", [], "Hilltown", None, None, "IL"],
     ]
     values[10] = [None, "<p>Pay is $150,000-$200,000.</p>"]
     values[12] = [1796083200, 0]
@@ -83,6 +83,6 @@ def job(job_id: str) -> list:
 
 async def test_a_row_with_a_short_place_does_not_fail_the_board() -> None:
     short = job("2")
-    short[9] = [["Austin, TX, USA"]]
+    short[9] = [["Alphaton, TX, USA"]]
     listing = await list_jobs([[job("1"), short]], total=2)
     assert [found.source_id for found in listing.jobs] == ["1"]

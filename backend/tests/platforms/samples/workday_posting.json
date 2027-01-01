@@ -3,7 +3,11 @@
     "id": "3b0b55374345100129dae4e177a80000",
     "title": "Sr. Engineer",
     "jobDescription": "<p>Build the sensor.</p><ul><li>Write C &amp; C++</li></ul>",
-    "location": "Israel - Tel Aviv",
+    "location": "NC-TEST-TOWN, 1000 SAMPLE PKWY",
+    "additionalLocations": [
+      "NC-FOXTON, 1000 SAMPLE CREEK BLVD, 2ND FL",
+      "North Carolina - Sample Point"
+    ],
     "startDate": "2026-12-20",
     "jobReqId": "R31444"
   }

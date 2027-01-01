@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from app.scrapers.base import BoardError
@@ -15,13 +17,36 @@ def test_an_embedded_job_gives_its_text_date_and_place() -> None:
         page(
             '{"@type": "JobPosting", "description": "<p>Care for <b>patients</b></p>",'
             ' "datePosted": "2026-12-01", "jobLocation": [{"address": {"addressLocality":'
-            ' "Austin", "addressRegion": "TX", "addressCountry": {"name": "US"}}}]}'
+            ' "Alphaton", "addressRegion": "TX", "addressCountry": {"name": "US"}}}]}'
         ),
         URL,
     )
     assert posting.description == "Care for patients"
     assert posting.posted_at.date().isoformat() == "2026-12-01"
-    assert posting.location == "Austin, TX, US"
+    assert posting.location == "Alphaton, TX, US"
+
+
+@pytest.mark.parametrize(
+    ("places", "expected"),
+    [
+        ({"address": "Alphaton, TX"}, "Alphaton, TX"),
+        ([{"address": "Alphaton, TX"}], "Alphaton, TX"),
+        (
+            [
+                {"address": {"addressLocality": "Alphaton", "addressRegion": "TX"}},
+                {"address": "Romeoton, NC"},
+                {"address": {"addressLocality": "Foxton", "addressRegion": "NC"}},
+            ],
+            "Alphaton, TX; Romeoton, NC; Foxton, NC",
+        ),
+        ([{}, {"address": "Romeoton, NC"}], "Romeoton, NC"),
+        ([], None),
+        (None, None),
+    ],
+)
+def test_an_embedded_job_keeps_every_place(places: object, expected: str | None) -> None:
+    block = json.dumps({"@type": "JobPosting", "description": "Care.", "jobLocation": places})
+    assert read_embedded_posting(page(block), URL).location == expected
 
 
 @pytest.mark.parametrize(

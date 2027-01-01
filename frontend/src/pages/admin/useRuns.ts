@@ -25,8 +25,8 @@ export function useRunDetail(id: string) {
   });
 }
 
-export function useStartRun() {
-  return useRunCommand(RUNS_PATH);
+export function useStartRun(presetId: number | null) {
+  return useRunCommand(RUNS_PATH, { preset_id: presetId });
 }
 
 export function useStopRun(id: number) {
@@ -41,10 +41,10 @@ export function isRunActive(run: Run): boolean {
   return ACTIVE_RUN_STATUSES.includes(run.status);
 }
 
-function useRunCommand(path: string) {
+function useRunCommand(path: string, body?: { preset_id: number | null }) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => request<Run>(path, { method: 'POST' }),
+    mutationFn: () => request<Run>(path, { method: 'POST', body }),
     // A refusal means the screen is stale, so failures refetch too.
     onSettled: () =>
       Promise.all([

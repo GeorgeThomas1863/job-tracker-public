@@ -13,11 +13,12 @@ from app.limits import MAX_TITLE_READS_AT_ONCE, MAX_TITLE_READS_PER_BOARD
 from app.models import Company, Job
 from app.models.base import utc_now
 from app.models.jobs import IS_OPEN
+from app.places.place_jobs import place_job
 from app.scrapers.base import BoardListing, Fetcher, JobGone, JobPosting
 from app.scrapers.http import HttpClient
-from app.scrapers.locations import infer_location
+from app.scrapers.locations import infer_location, is_vague_location
 from app.scrapers.registry import get_fetcher
-from app.scrapers.store import board_of, is_vague_location
+from app.scrapers.store import board_of
 from app.scrapers.text import optional_text, strip_nul
 
 TITLE_READ_PAUSE = 0.2
@@ -135,6 +136,7 @@ async def _update_if_missing(job_id: int, change: Callable[[Job], None]) -> None
         job = await session.get(Job, job_id, with_for_update=True)
         if job is not None and _needs_description(job):
             change(job)
+            await place_job(session, job_id)
             await session.commit()
 
 

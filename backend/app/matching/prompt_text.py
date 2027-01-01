@@ -43,12 +43,23 @@ def _profile_text(profile: Profile) -> str:
             "Does not want": profile.avoids,
             "Home location": profile.home_location,
             "Country": "United States",
+            "Distance": _distance_text(profile),
             "Work arrangement": "Remote only" if profile.remote_only else None,
             "Minimum yearly salary": _salary(profile.salary_min, profile.salary_currency),
             "Target yearly salary": _salary(profile.salary_target, profile.salary_currency),
             "Preferred industries": _joined(profile.preferred_industries),
             "Resume": profile.resume_text,
         }
+    )
+
+
+def _distance_text(profile: Profile) -> str | None:
+    if not profile.zip_code or profile.remote_only:
+        return None
+    remote = "yes" if profile.include_remote else "no"
+    return (
+        f"within {profile.radius_miles} miles of zip code {profile.zip_code}; "
+        f"include remote jobs: {remote}"
     )
 
 

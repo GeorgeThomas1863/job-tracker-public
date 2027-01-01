@@ -22,7 +22,7 @@ async def test_a_listed_job_is_read() -> None:
         "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html"
         f"?cid={BOARD.board_id}&selectedMenuKey=CareerCenter&jobId=9201819960179_233"
     )
-    assert office.location == "Athens, TX"
+    assert office.location == "Testville, TX"
     assert office.salary == "$60,000 - $65,000 USD (Annually)"
     assert office.posted_at == datetime(2026, 11, 19, 2, 56, tzinfo=UTC)
     assert remote.location == "Remote - DC Area, US"
@@ -62,7 +62,7 @@ async def test_a_refused_listing_is_an_error(body: str, status: int) -> None:
 async def test_a_posting_has_its_description() -> None:
     posting = await fetch_posting(sample("adp_posting.json"))
     assert posting.description == "NERC’s mission.\nPay is listed."
-    assert posting.location == "Athens, TX"
+    assert posting.location == "Testville, TX"
 
 
 @pytest.mark.parametrize(("body", "status"), [(SHELL, 200), ("", 404), ("", 410)])

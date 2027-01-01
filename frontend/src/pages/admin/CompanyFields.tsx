@@ -1,15 +1,18 @@
-import type { Platform } from '../../api/types';
+import type { Platform, Preset } from '../../api/types';
 import { SelectField } from '../../components/SelectField';
 import { TextField } from '../../components/TextField';
 import type { CompanyFormValues } from './companyForm';
 import { PLATFORM_HELP } from './platformHelp';
 import { makePlatformOptions } from './platformOptions';
+import { PresetChecks } from './PresetChecks';
 
 export function CompanyFields({
   form,
+  presets,
   onChange,
 }: {
   form: CompanyFormValues;
+  presets: readonly Preset[];
   onChange: (changes: Partial<CompanyFormValues>) => void;
 }) {
   const help = PLATFORM_HELP[form.platform];
@@ -48,6 +51,20 @@ export function CompanyFields({
         type="url"
         value={form.careers_url}
         onChange={(event) => onChange({ careers_url: event.target.value })}
+      />
+      <TextField
+        label="Home zip code"
+        hint="Used when this company's jobs don't say which town they are in."
+        inputMode="numeric"
+        pattern="[0-9]{5}"
+        maxLength={5}
+        value={form.home_zip}
+        onChange={(event) => onChange({ home_zip: event.target.value })}
+      />
+      <PresetChecks
+        presets={presets}
+        chosen={form.preset_ids}
+        onChange={(preset_ids) => onChange({ preset_ids })}
       />
     </>
   );

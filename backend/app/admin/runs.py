@@ -13,6 +13,7 @@ from app.models import Company, ScrapeRun, ScrapeRunBoard
 from app.models.base import utc_now
 from app.models.runs import ONE_ACTIVE_RUN_INDEX
 from app.pages import fetch_page
+from app.presets.service import require_presets
 from app.queue import defer_scrape, has_unfinished_scrape
 from app.schemas import admin as schemas
 from app.schemas.common import Page
@@ -24,26 +25,32 @@ class RunAlreadyActive(Exception):
     pass
 
 
-async def start_run(session: AsyncSession) -> schemas.Run:
+async def start_run(session: AsyncSession, preset_id: int | None) -> schemas.Run:
+    if preset_id is not None:
+        await require_presets(session, [preset_id])
     try:
-        run = await launch_run(session, RunTrigger.manual)
+        run = await launch_run(session, RunTrigger.manual, preset_id)
     except RunAlreadyActive as error:
         raise HTTPException(409, str(error)) from error
     return schemas.Run.model_validate(run)
 
 
-async def launch_run(session: AsyncSession, trigger: RunTrigger) -> ScrapeRun:
+async def launch_run(
+    session: AsyncSession, trigger: RunTrigger, preset_id: int | None = None
+) -> ScrapeRun:
     """Creates, commits and queues a run, first failing any run a crash left active."""
     async with _hold_launch_lock():
         await _fail_abandoned_runs(session)
-        run = await create_run(session, trigger)
+        run = await create_run(session, trigger, preset_id)
         await session.commit()
         await _queue_run(session, run)
     return run
 
 
-async def create_run(session: AsyncSession, trigger: RunTrigger) -> ScrapeRun:
-    run = ScrapeRun(trigger=trigger)
+async def create_run(
+    session: AsyncSession, trigger: RunTrigger, preset_id: int | None = None
+) -> ScrapeRun:
+    run = ScrapeRun(trigger=trigger, preset_id=preset_id)
     try:
         async with session.begin_nested():
             session.add(run)

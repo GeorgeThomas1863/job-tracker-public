@@ -8,7 +8,7 @@ const SORTS = [
   { column: 'Score', first: 'Clinic Nurse 060', last: 'Registered Nurse 001' },
   { column: 'Title', first: 'Charge Nurse 002', last: 'Registered Nurse 056' },
   { column: 'Company', first: 'Harbor Care', last: 'Summit Medical' },
-  { column: 'Location', first: 'Austin, TX', last: 'Remote, US' },
+  { column: 'Location', first: 'Alphaton, TX', last: 'Remote, US' },
   { column: 'Salary', first: '$60,500', last: '$89,500' },
   { column: 'Posted', first: 'Clinic Nurse 045', last: 'Registered Nurse 001' },
   { column: 'Status', first: 'Charge Nurse 002', last: 'Clinic Nurse 005' },

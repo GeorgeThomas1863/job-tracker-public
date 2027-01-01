@@ -30,7 +30,7 @@ async def test_every_page_of_the_clearcompany_board_is_listed() -> None:
     first = listing.jobs[0]
     assert (first.source_id, first.url) == ("1", "https://apply.clearcompany.com/acme?jobId=1")
     assert (first.title, first.department) == ("Engineer 1", "Plant")
-    assert (first.location, first.country_codes) == ("Dover DE", ["US"])
+    assert (first.location, first.country_codes) == ("Zuluton DE", ["US"])
     assert first.description == "Run the plant."
 
 
@@ -79,8 +79,8 @@ def rows(first: int, last: int) -> list[dict]:
                 "id": str(number),
                 "positionTitle": f"Engineer {number}",
                 "departmentName": "Plant",
-                "location": "Dover DE",
-                "locations": [{"city": "Dover", "subdivision": "DE", "country": "US"}],
+                "location": "Zuluton DE",
+                "locations": [{"city": "Zuluton", "subdivision": "DE", "country": "US"}],
                 "description": "<p>Run the plant.</p>",
             }
         )

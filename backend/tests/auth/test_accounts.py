@@ -1,11 +1,9 @@
 import asyncio
 import re
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
 
 import httpx
 import pytest
-from builders import add_profile
 from sqlalchemy import func, select, text, update
 
 from app.auth import email, passwords
@@ -17,7 +15,6 @@ from app.models.auth import EmailToken, LoginFailure, Session, User
 
 PASSWORD = "correct-password"
 NEW_PASSWORD = "different-password"
-LINK_PATHS = {"verify": "/api/auth/verify", "reset": "/api/auth/reset-password"}
 
 
 @pytest.fixture
@@ -64,37 +61,39 @@ async def end_cooldown():
         await session.commit()
 
 
-async def use_link(client, purpose, token):
+async def use_reset_link(client, token):
     body = {"token": token, "password": NEW_PASSWORD}
-    return await client.post(LINK_PATHS[purpose], json=body)
+    return await client.post("/api/auth/reset-password", json=body)
 
 
-async def signup_with_link(client, mailbox, purpose):
+async def signup_with_reset_link(client, mailbox):
     await signup(client)
-    if purpose == "reset":
-        await forgot(client)
+    await forgot(client)
     return mailbox[-1][2]
 
 
-def printed_token(capsys, page):
-    pattern = rf"^http://localhost:5173/{page}\?token=([\w-]+)$"
+def printed_reset_token(capsys):
+    pattern = r"^http://localhost:5173/reset-password\?token=([\w-]+)$"
     return re.search(pattern, capsys.readouterr().out, re.MULTILINE).group(1)
 
 
-async def test_signup_prints_a_working_link_and_the_username_logs_in(api_client, capsys):
+async def test_signup_logs_in_and_so_does_the_username(api_client):
     response = await signup(api_client)
     assert response.status_code == 201
-    assert response.json()["is_verified"] is False
     assert response.json()["has_confirmed_profile"] is False
     cookie = response.headers["set-cookie"]
     assert "HttpOnly" in cookie and "SameSite=lax" in cookie and "Max-Age=2592000" in cookie
     assert "Secure" not in cookie
-    token = printed_token(capsys, "verify")
-    assert (await use_link(api_client, "verify", token)).status_code == 204
     reply = await sign_in(api_client, "PERSON")
     assert reply.status_code == 200
-    assert reply.json()["is_verified"] is True
     assert reply.json()["has_confirmed_profile"] is False
+
+
+async def test_forgot_password_prints_a_working_link(api_client, capsys):
+    await signup(api_client)
+    await forgot(api_client)
+    token = printed_reset_token(capsys)
+    assert (await use_reset_link(api_client, token)).status_code == 204
 
 
 async def test_email_logs_in_and_logout_ends_the_old_cookie(api_client, make_user):
@@ -107,21 +106,19 @@ async def test_email_logs_in_and_logout_ends_the_old_cookie(api_client, make_use
 
 
 @pytest.mark.parametrize("change", [{"email": "PERSON@EXAMPLE.COM"}, {"username": "pERSON"}])
-async def test_signup_rejects_a_duplicate_in_another_letter_case(api_client, mailbox, change):
+async def test_signup_rejects_a_duplicate_in_another_letter_case(api_client, change):
     assert (await signup(api_client)).status_code == 201
     second = {"email": "other@example.com", "username": "Other"} | change
     assert (await signup(api_client, **second)).status_code == 409
 
 
-async def test_parallel_signups_create_one_account(api_client, mailbox):
+async def test_parallel_signups_create_one_account(api_client):
     replies = await asyncio.gather(signup(api_client), signup(api_client))
     assert sorted(reply.status_code for reply in replies) == [201, 409]
-    assert len(mailbox) == 1
 
 
 async def test_database_holds_no_plain_password_or_token(api_client, mailbox):
     await signup(api_client)
-    verify_token = mailbox[-1][2]
     await forgot(api_client)
     reset_token = mailbox[-1][2]
     session_token = api_client.cookies.get("session")
@@ -133,61 +130,54 @@ async def test_database_holds_no_plain_password_or_token(api_client, mailbox):
             stored.extend(rows.scalars())
         user = await session.scalar(select(User))
     dump = "\n".join(stored)
-    for secret in (PASSWORD, session_token, verify_token, reset_token, "typed-by-mistake"):
+    for secret in (PASSWORD, session_token, reset_token, "typed-by-mistake"):
         assert secret not in dump
     assert hash_token(session_token) in dump
-    assert hash_token(verify_token) in dump
+    assert hash_token(reset_token) in dump
     assert await passwords.verify_password(PASSWORD, user.password_hash)
     assert len(reset_token) >= 43
 
 
-@pytest.mark.parametrize(
-    "purpose,lifetime", [("verify", timedelta(hours=24)), ("reset", timedelta(hours=1))]
-)
-async def test_links_expire_on_time(api_client, mailbox, purpose, lifetime):
-    token = await signup_with_link(api_client, mailbox, purpose)
+async def test_reset_links_expire_after_an_hour(api_client, mailbox):
+    lifetime = timedelta(hours=1)
+    token = await signup_with_reset_link(api_client, mailbox)
     matches = EmailToken.token_hash == hash_token(token)
     async with session_factory() as session:
         link = await session.scalar(select(EmailToken).where(matches))
         assert lifetime - timedelta(minutes=1) < link.expires_at - datetime.now(UTC) <= lifetime
         link.expires_at = datetime.now(UTC) - timedelta(seconds=1)
         await session.commit()
-    assert (await use_link(api_client, purpose, token)).status_code == 400
+    assert (await use_reset_link(api_client, token)).status_code == 400
 
 
-@pytest.mark.parametrize("purpose", ["verify", "reset"])
-async def test_a_new_link_makes_the_earlier_one_useless(api_client, mailbox, purpose):
-    old = await signup_with_link(api_client, mailbox, purpose)
+async def test_a_new_link_makes_the_earlier_one_useless(api_client, mailbox):
+    old = await signup_with_reset_link(api_client, mailbox)
     await end_cooldown()
-    if purpose == "verify":
-        await api_client.post("/api/auth/resend-verification")
-    else:
-        await forgot(api_client)
-    assert (await use_link(api_client, purpose, old)).status_code == 400
-    assert (await use_link(api_client, purpose, mailbox[-1][2])).status_code == 204
+    await forgot(api_client)
+    assert (await use_reset_link(api_client, old)).status_code == 400
+    assert (await use_reset_link(api_client, mailbox[-1][2])).status_code == 204
 
 
 async def test_parallel_reset_requests_leave_one_working_link(api_client, mailbox):
     await signup(api_client)
     await asyncio.gather(forgot(api_client), forgot(api_client), forgot(api_client))
-    assert len(mailbox) == 2
-    assert (await use_link(api_client, "reset", mailbox[-1][2])).status_code == 204
+    assert len(mailbox) == 1
+    assert (await use_reset_link(api_client, mailbox[-1][2])).status_code == 204
 
 
-@pytest.mark.parametrize("purpose", ["verify", "reset"])
-async def test_only_one_of_two_parallel_requests_can_use_a_link(api_client, mailbox, purpose):
-    token = await signup_with_link(api_client, mailbox, purpose)
+async def test_only_one_of_two_parallel_requests_can_use_a_link(api_client, mailbox):
+    token = await signup_with_reset_link(api_client, mailbox)
     replies = await asyncio.gather(
-        use_link(api_client, purpose, token), use_link(api_client, purpose, token)
+        use_reset_link(api_client, token), use_reset_link(api_client, token)
     )
     assert sorted(reply.status_code for reply in replies) == [204, 400]
 
 
 async def test_reset_changes_the_password_once_and_ends_every_session(api_client, mailbox):
-    token = await signup_with_link(api_client, mailbox, "reset")
+    token = await signup_with_reset_link(api_client, mailbox)
     old_cookie = api_client.cookies.get("session")
-    assert (await use_link(api_client, "reset", token)).status_code == 204
-    assert (await use_link(api_client, "reset", token)).status_code == 400
+    assert (await use_reset_link(api_client, token)).status_code == 204
+    assert (await use_reset_link(api_client, token)).status_code == 400
     api_client.cookies.set("session", old_cookie)
     assert (await api_client.get("/api/auth/me")).status_code == 401
     assert (await sign_in(api_client)).status_code == 401
@@ -225,7 +215,7 @@ async def test_login_deletes_expired_records(api_client, make_user):
                 user_id=user.id,
                 token_hash="expired",
                 expires_at=old,
-                purpose=EmailTokenPurpose.verify,
+                purpose=EmailTokenPurpose.reset,
             )
         )
         session.add(LoginFailure(identifier="old", ip_address="old", created_at=old))
@@ -261,11 +251,11 @@ async def test_disabled_and_unknown_accounts_look_the_same(api_client, make_user
 
 
 async def test_disabled_user_gets_no_reset_link_and_cannot_use_one(api_client, mailbox):
-    token = await signup_with_link(api_client, mailbox, "reset")
+    token = await signup_with_reset_link(api_client, mailbox)
     async with session_factory() as session:
         await session.execute(update(User).values(disabled_at=datetime.now(UTC)))
         await session.commit()
-    assert (await use_link(api_client, "reset", token)).status_code == 400
+    assert (await use_reset_link(api_client, token)).status_code == 400
     sent = len(mailbox)
     assert (await forgot(api_client)).status_code == 204
     assert len(mailbox) == sent
@@ -292,10 +282,9 @@ async def test_a_reset_during_login_leaves_no_session_for_the_old_password(
 
 async def test_a_second_email_within_a_minute_is_not_sent(api_client, mailbox):
     await signup(api_client)
-    assert (await api_client.post("/api/auth/resend-verification")).status_code == 429
     await forgot(api_client)
     assert (await forgot(api_client)).status_code == 204
-    assert len(mailbox) == 2
+    assert len(mailbox) == 1
 
 
 async def test_guessing_the_current_password_is_limited(api_client, make_user, login_as):
@@ -308,10 +297,10 @@ async def test_guessing_the_current_password_is_limited(api_client, make_user, l
 
 
 async def test_a_password_change_cancels_an_unused_reset_link(api_client, mailbox):
-    token = await signup_with_link(api_client, mailbox, "reset")
+    token = await signup_with_reset_link(api_client, mailbox)
     body = {"current_password": PASSWORD, "new_password": NEW_PASSWORD}
     assert (await api_client.post("/api/auth/change-password", json=body)).status_code == 204
-    assert (await use_link(api_client, "reset", token)).status_code == 400
+    assert (await use_reset_link(api_client, token)).status_code == 400
 
 
 async def test_password_change_keeps_this_session_and_ends_the_others(
@@ -327,14 +316,6 @@ async def test_password_change_keeps_this_session_and_ends_the_others(
     assert (await api_client.get("/api/auth/me")).status_code == 200
     assert (await other_client.get("/api/auth/me")).status_code == 401
     assert (await sign_in(api_client, user.username, NEW_PASSWORD)).status_code == 200
-
-
-async def test_verifying_starts_matching_for_a_confirmed_profile(api_client, mailbox, db_session):
-    user_id = UUID((await signup(api_client)).json()["id"])
-    await add_profile(user_id)
-    assert (await use_link(api_client, "verify", mailbox[-1][2])).status_code == 204
-    assert (await api_client.get("/api/auth/me")).json()["has_confirmed_profile"] is True
-    assert await db_session.scalar(text("SELECT count(*) FROM procrastinate_jobs")) == 1
 
 
 async def test_forgot_password_answers_before_any_email_is_sent(
@@ -384,7 +365,7 @@ async def test_smtp_host_sends_through_smtp(settings, monkeypatch):
     assert options["start_tls"] is True
 
 
-async def test_https_cookie_is_secure(api_client, mailbox, settings, monkeypatch):
+async def test_https_cookie_is_secure(api_client, settings, monkeypatch):
     monkeypatch.setattr(settings, "app_url", "https://example.com")
     api_client.headers["Origin"] = settings.app_url
     response = await signup(api_client)

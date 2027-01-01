@@ -14,7 +14,7 @@ async def test_a_job_is_read_from_the_sites_own_fields() -> None:
         "title": "Analyst",
         "language": "en-us",
         "categories": [{"name": "Finance"}],
-        "city": "Austin",
+        "city": "Alphaton",
         "state": "Texas",
         "country": "United States",
         "tags2": ["Full Time", "Remote"],
@@ -26,7 +26,7 @@ async def test_a_job_is_read_from_the_sites_own_fields() -> None:
     assert listed.source_id == "77"
     assert listed.url == "https://acme.jibeapply.com/jobs/77?lang=en-us"
     assert listed.department == "Finance"
-    assert listed.location == "Austin, Texas, United States"
+    assert listed.location == "Alphaton, Texas, United States"
     assert listed.country_codes == ["US"]
     assert listed.is_remote
 

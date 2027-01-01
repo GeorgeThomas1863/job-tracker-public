@@ -86,7 +86,7 @@ async def test_lists_all_pages_with_a_neutral_client() -> None:
 async def test_reads_an_embedded_posting_in_another_country() -> None:
     html = """<script type="application/ld+json">{"@type":"JobPosting",
     "description":"<p>Build tools.</p>","datePosted":"2026-12-20",
-    "jobLocation":{"address":{"addressLocality":"London","addressCountry":"GB"}}}
+    "jobLocation":{"address":{"addressLocality":"Limaton","addressCountry":"GB"}}}
     </script>"""
 
     def answer(method: str, url: str, **kwargs: object) -> Response:
@@ -97,7 +97,7 @@ async def test_reads_an_embedded_posting_in_another_country() -> None:
     async with fake_site(answer) as http:
         posting = await legacyicims.fetcher.fetch_posting(BOARD, URL, "12", http)
     assert posting.description == "Build tools."
-    assert posting.location == "London, GB"
+    assert posting.location == "Limaton, GB"
     assert posting.posted_at.day == 20
 
 

@@ -1,0 +1,29 @@
+.form {
+  margin-block: 1rem;
+  min-width: 0;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem;
+}
+
+.fields > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fields input:not([type='checkbox']) {
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .fields {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

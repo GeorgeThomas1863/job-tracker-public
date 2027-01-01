@@ -40,7 +40,7 @@ async def _queue_matches(user_id: UUID) -> list[int]:
         profile = await find_matchable_profile(session, user_id)
         if profile is None:
             logger.info(
-                "Skipped matching for user %s: not verified, disabled or no confirmed profile",
+                "Skipped matching for user %s: disabled or no confirmed profile",
                 user_id,
             )
             return []

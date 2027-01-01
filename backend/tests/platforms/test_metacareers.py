@@ -33,7 +33,7 @@ async def test_search_jobs_featured_ones_and_sitemap_only_ones_are_listed_once()
     assert forms[0]["doc_id"] == "42"
     assert forms[0]["fb_api_req_friendly_name"] == "CareersJobSearchResultsDataQuery"
     first, unsearchable = listing.jobs[0], listing.jobs[3]
-    assert (first.url, first.location) == (JOB_URL, "London, UK; Remote, US")
+    assert (first.url, first.location) == (JOB_URL, "Limaton, UK; Remote, US")
     assert (unsearchable.title, unsearchable.url) == ("", JOB_URL.replace("/1/", "/4/"))
 
 
@@ -63,7 +63,7 @@ async def test_a_posting_gives_the_title_text_places_and_pay() -> None:
         "description": "Build.",
         "responsibilities": "Own services.",
         "qualifications": "Two years.",
-        "jobLocation": [{"name": "Austin, TX"}, {"name": "London, UK"}],
+        "jobLocation": [{"name": "Alphaton, TX"}, {"name": "Limaton, UK"}],
     }
     pay = [{"compensation_amount_minimum": "$1/year", "compensation_amount_maximum": "$2/year"}]
     posting = await fetch_posting(
@@ -74,7 +74,7 @@ async def test_a_posting_gives_the_title_text_places_and_pay() -> None:
     assert posting.description == (
         "Build.\n\nResponsibilities\n\nOwn services.\n\nQualifications\n\nTwo years."
     )
-    assert posting.location == "Austin, TX; London, UK"
+    assert posting.location == "Alphaton, TX; Limaton, UK"
     assert posting.salary == "$1/year - $2/year"
 
 
@@ -128,7 +128,7 @@ def row(job_id: str) -> dict:
     return {
         "id": job_id,
         "title": "Engineer",
-        "locations": ["London, UK", "Remote, US"],
+        "locations": ["Limaton, UK", "Remote, US"],
         "teams": ["Infrastructure"],
     }
 

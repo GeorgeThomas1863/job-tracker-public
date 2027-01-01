@@ -65,9 +65,9 @@ def make_company() -> Callable:
 
 @pytest.fixture
 def scrape() -> Callable:
-    async def run_new_scrape() -> ScrapeRun:
+    async def run_new_scrape(preset_id: int | None = None) -> ScrapeRun:
         async with session_factory() as session:
-            run = ScrapeRun(trigger=RunTrigger.manual)
+            run = ScrapeRun(trigger=RunTrigger.manual, preset_id=preset_id)
             session.add(run)
             await session.commit()
             run_id = run.id

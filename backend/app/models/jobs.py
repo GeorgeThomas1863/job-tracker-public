@@ -33,6 +33,8 @@ class Job(Base):
     is_title_guessed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     department: Mapped[str | None] = mapped_column(Text)
     location: Mapped[str | None] = mapped_column(Text)
+    # The location text that the job's places were worked out from.
+    placed_location: Mapped[str | None] = mapped_column(Text)
     country_codes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     is_remote: Mapped[bool | None] = mapped_column(Boolean)
     salary: Mapped[str | None] = mapped_column(Text)

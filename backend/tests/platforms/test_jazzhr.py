@@ -18,7 +18,7 @@ async def test_lists_jobs_and_skips_a_row_without_a_link(caplog: pytest.LogCaptu
     assert len(listing.jobs) == 1
     job = listing.jobs[0]
     assert (job.source_id, job.url, job.title) == ("Ab12", URL, "Engineer")
-    assert (job.location, job.department) == ("London, UK", "Engineering")
+    assert (job.location, job.department) == ("Limaton, UK", "Engineering")
     assert job.country_codes == []
     assert job.is_remote is None
     assert "Skipped" in caplog.text

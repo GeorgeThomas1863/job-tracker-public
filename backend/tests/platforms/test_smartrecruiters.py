@@ -26,7 +26,7 @@ async def test_all_pages_and_countries_are_listed() -> None:
     first = listing.jobs[0]
     assert first.url == URL
     assert first.country_codes == ["FR"]
-    assert first.location == "Paris, France"
+    assert first.location == "Papaville, France"
     assert first.is_remote is True
     assert first.posted_at.isoformat() == "2026-12-20T00:00:00+00:00"
 
@@ -145,5 +145,5 @@ def job(number: str) -> dict:
         "id": number,
         "name": "Developer",
         "releasedDate": "2026-12-20",
-        "location": {"fullLocation": "Paris, France", "country": "fr", "remote": True},
+        "location": {"fullLocation": "Papaville, France", "country": "fr", "remote": True},
     }

@@ -37,11 +37,11 @@ async def test_every_page_of_requisitions_is_listed() -> None:
 async def test_a_us_second_location_counts_as_a_country_of_the_job() -> None:
     rows = requisitions(1, 1)
     rows[0] |= {
-        "PrimaryLocation": "LONDON, United Kingdom",
+        "PrimaryLocation": "LIMATON, United Kingdom",
         "PrimaryLocationCountry": "GB",
         "secondaryLocations": [
-            {"Name": "Austin, TX, United States", "CountryCode": "US"},
-            {"Name": "BRNO, Czech Republic", "CountryCode": "CZ"},
+            {"Name": "Alphaton, TX, United States", "CountryCode": "US"},
+            {"Name": "JULIETTOV, Czech Republic", "CountryCode": "CZ"},
         ],
     }
     answer = reply({"items": [{"TotalJobsCount": 1, "requisitionList": rows}]})
@@ -49,7 +49,10 @@ async def test_a_us_second_location_counts_as_a_country_of_the_job() -> None:
         listing = await oracle.fetcher.list_jobs(BOARD, http)
     job = listing.jobs[0]
     assert job.country_codes == ["GB", "US", "CZ"]
-    assert job.location == "LONDON, United Kingdom; Austin, TX, United States; BRNO, Czech Republic"
+    assert (
+        job.location
+        == "LIMATON, United Kingdom; Alphaton, TX, United States; JULIETTOV, Czech Republic"
+    )
 
 
 async def test_a_row_without_a_title_is_skipped_and_the_rest_are_listed() -> None:
@@ -71,7 +74,7 @@ async def test_an_answer_without_requisitions_is_an_error() -> None:
 async def test_a_posting_joins_its_description_sections() -> None:
     posting = await fetch_posting(sample("oracle_posting.json"))
     assert posting.description == "Lead the network build.\nTen years & more."
-    assert posting.location == "Nashville, TN, United States"
+    assert posting.location == "Novaton, TN, United States"
 
 
 @pytest.mark.parametrize(("body", "status"), [({"items": []}, 200), ("", 404), ("", 410)])

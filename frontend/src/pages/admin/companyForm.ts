@@ -10,6 +10,8 @@ export function readCompanyForm(company?: Company) {
     board_id: company?.board_id ?? '',
     host: company?.host ?? '',
     careers_url: company?.careers_url ?? '',
+    home_zip: company?.home_zip ?? '',
+    preset_ids: company?.preset_ids ?? [],
   };
 }
 
@@ -18,5 +20,6 @@ export function buildCompanyBody(form: CompanyFormValues): CompanyCreate {
     ...form,
     host: PLATFORM_HELP[form.platform].host ? form.host : null,
     careers_url: form.careers_url || null,
+    home_zip: form.home_zip.trim() || null,
   };
 }

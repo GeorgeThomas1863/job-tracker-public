@@ -116,5 +116,6 @@ class RunTrigger(StrEnum):
 
 
 class EmailTokenPurpose(StrEnum):
+    # Unused while email verification is off. The database still allows it.
     verify = "verify"
     reset = "reset"

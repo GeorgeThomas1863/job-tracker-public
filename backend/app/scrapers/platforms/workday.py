@@ -4,7 +4,7 @@ from functools import partial
 
 from app.scrapers.base import Board, BoardError, BoardListing, JobGone, JobPosting, ListedJob
 from app.scrapers.http import HttpClient
-from app.scrapers.platforms.fields import require_description
+from app.scrapers.platforms.fields import join_places, require_description
 from app.scrapers.platforms.listings import (
     ListingPage,
     build_page,
@@ -105,7 +105,7 @@ def _parse_posting(data: dict, source_id: str) -> JobPosting:
     return JobPosting(
         description,
         posted_at=parse_date(info.get("startDate")),
-        location=optional_text(info.get("location")),
+        location=join_places([info.get("location"), *(info.get("additionalLocations") or [])]),
     )
 
 

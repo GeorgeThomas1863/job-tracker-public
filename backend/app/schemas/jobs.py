@@ -24,6 +24,7 @@ class JobListItem(Schema):
     title: str
     company_name: str
     location: str | None
+    distance_miles: int | None
     is_remote: bool | None
     salary: str | None
     posted_at: datetime | None

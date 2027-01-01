@@ -17,8 +17,9 @@ import { CURRENT_USER_QUERY_KEY } from '../../session/useCurrentUser';
 import { toProfileFields, type ProfileValues } from './profileValues';
 
 // Keyed by user, so a second login in the same tab never sees the first user's cached profile.
-const CHANGE_PROFILE_KEY = ['change-profile'];
-const profileKey = (userId: string | undefined) => ['profile', userId] as const;
+export const CHANGE_PROFILE_KEY = ['change-profile'];
+export const PRESETS_KEY = ['presets'];
+export const profileKey = (userId: string | undefined) => ['profile', userId] as const;
 
 export function useProfile(userId: string | undefined) {
   return useQuery({
@@ -30,7 +31,7 @@ export function useProfile(userId: string | undefined) {
 
 export function usePresets() {
   return useQuery({
-    queryKey: ['presets'],
+    queryKey: PRESETS_KEY,
     queryFn: ({ signal }) => request<Preset[]>('/presets', { signal }),
   });
 }

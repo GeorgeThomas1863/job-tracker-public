@@ -14,7 +14,7 @@
     "title": "Designer",
     "departments": [],
     "location": null,
-    "offices": [{"location": {"name": "Berlin, Germany"}}],
+    "offices": [{"location": {"name": "Betaburg, Germany"}}],
     "location_type": "in_office",
     "absolute_url": "https://jobs.gem.com/acme/am9iOjI",
     "content": "<p>Draw things.</p>"

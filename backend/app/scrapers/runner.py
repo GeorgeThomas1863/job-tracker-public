@@ -13,6 +13,7 @@ from app.limits import MAX_BOARDS_AT_ONCE
 from app.models import Company, Profile, ScrapeRun, ScrapeRunBoard, User
 from app.models.base import utc_now
 from app.models.profile import MATCHABLE_USER
+from app.presets.companies import covers_company, has_company_list
 from app.queue import defer_match
 from app.scrapers.base import BoardListing
 from app.scrapers.closing import close_missing_jobs, is_complete_listing
@@ -86,11 +87,18 @@ async def _scrape_remaining_boards(run_id: int) -> None:
 async def _plan_boards(run_id: int) -> list[Company]:
     async with session_factory() as session:
         run = await session.get(ScrapeRun, run_id)
+        # Without a list the preset covers every company, and the run history must say so.
+        if not await has_company_list(session, run.preset_id):
+            run.preset_id = None
         finished = select(ScrapeRunBoard.company_id).where(ScrapeRunBoard.run_id == run_id)
         companies = list(
             await session.scalars(
                 select(Company)
-                .where(Company.is_active.is_(True), Company.id.not_in(finished))
+                .where(
+                    Company.is_active.is_(True),
+                    Company.id.not_in(finished),
+                    covers_company(run.preset_id, Company.id),
+                )
                 .order_by(Company.id)
             )
         )

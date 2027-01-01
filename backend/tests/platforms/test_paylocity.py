@@ -26,12 +26,12 @@ async def test_every_job_in_the_page_data_is_listed() -> None:
     assert listing.is_complete
     first, second = listing.jobs
     assert (first.source_id, first.url, first.title) == ("101", JOB_URL, "Network Engineer")
-    assert (first.location, first.country_codes, first.is_remote) == ("Orlando, FL", ["US"], False)
+    assert (first.location, first.country_codes, first.is_remote) == ("Oscarton, FL", ["US"], False)
     assert first.department == "Operations"
     assert first.posted_at == datetime(2026, 12, 20, 16, tzinfo=UTC)
     assert (second.title, second.location, second.is_remote) == (
         "Analyst & Planner",
-        "Austin, TX",
+        "Alphaton, TX",
         True,
     )
 

@@ -14,7 +14,7 @@ ROW = {
     "jobSeqNo": "SEQ1",
     "title": "Engineer",
     "country": "Japan",
-    "location": "Chiba, Japan",
+    "location": "Kiloton, Japan",
     "postedDate": "2026-12-20",
 }
 URL = "https://careers.example.com/global/en/job/SEQ1/engineer"
@@ -44,7 +44,7 @@ async def test_all_countries_and_pages_are_returned() -> None:
     assert "from=10&s=1" in requested[1]
     job = listing.jobs[0]
     assert job.country_codes == ["JP"]
-    assert job.location == "Chiba, Japan"
+    assert job.location == "Kiloton, Japan"
     assert job.url == URL
     assert job.posted_at.year == 2026
     assert job.is_remote is None
@@ -76,7 +76,7 @@ async def test_posting_state_balances_braces_and_keeps_full_text() -> None:
     async with fake_site(lambda *args, **kwargs: reply(body)) as http:
         posting = await phenom.fetcher.fetch_posting(BOARD, URL, "R1", http)
     assert posting.description == 'Quoted "}" and {nested}.'
-    assert posting.location == "Chiba, Japan"
+    assert posting.location == "Kiloton, Japan"
     assert posting.posted_at.year == 2026
 
 
@@ -115,7 +115,7 @@ def state(data: dict) -> str:
 
 
 async def test_string_multi_locations_do_not_discard_valid_jobs() -> None:
-    row = {**ROW, "multi_location": ["Chiba, Japan"], "remote": True}
+    row = {**ROW, "multi_location": ["Kiloton, Japan"], "remote": True}
     body = state({"eagerLoadRefineSearch": {"totalHits": 1, "data": {"jobs": [row]}}})
     async with fake_site(lambda *args, **kwargs: reply(body)) as http:
         listing = await phenom.fetcher.list_jobs(BOARD, http)

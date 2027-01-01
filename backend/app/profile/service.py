@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import UploadFile
+from fastapi import HTTPException, UploadFile
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,12 +10,14 @@ from app.models.auth import User
 from app.models.base import utc_now
 from app.models.jobs import IS_OPEN, Job
 from app.models.matching import NOT_HIDDEN, UserJob
+from app.models.presets import Preset
 from app.models.profile import Profile as ProfileRow
+from app.places.area import require_known_zip
 from app.presets.service import lock_preset
 from app.profile.draft import draft_profile, single_draft
 from app.profile.resume_text import read_resume
 from app.queue import defer_match
-from app.schemas.profile import Profile, ProfileFields, ProfileUpdate
+from app.schemas.profile import DistanceFields, Profile, ProfileFields, ProfileUpdate
 
 
 async def get_profile(session: AsyncSession, user_id: UUID) -> Profile:
@@ -28,18 +30,34 @@ async def save_profile(session: AsyncSession, user: User, fields: ProfileUpdate)
     is_first_confirmation = row.confirmed_at is None
     _confirm_fields(row, fields, preset_id=None)
     await session.commit()
-    if is_first_confirmation and user.verified_at is not None:
+    if is_first_confirmation:
         await defer_match(user.id)
+    return _to_profile(row)
+
+
+async def save_distance(session: AsyncSession, user: User, fields: DistanceFields) -> Profile:
+    if (fields.zip_code is None) != (fields.radius_miles is None):
+        raise HTTPException(422, "Zip code and miles must both be set or both be empty.")
+    if fields.zip_code is not None:
+        try:
+            await require_known_zip(session, fields.zip_code)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+    row = await _lock_profile(session, user.id)
+    _set_distance(row, fields)
+    await session.commit()
+    await defer_match(user.id)
     return _to_profile(row)
 
 
 async def choose_preset(session: AsyncSession, user: User, preset_id: int) -> Profile:
     preset = await lock_preset(session, preset_id)
     row = await _lock_profile(session, user.id)
+    if row.zip_code is None:
+        _copy_starting_distance(row, preset)
     _confirm_fields(row, ProfileFields.model_validate(preset), preset_id)
     await session.commit()
-    if user.verified_at is not None:
-        await defer_match(user.id)
+    await defer_match(user.id)
     return _to_profile(row)
 
 
@@ -74,6 +92,18 @@ async def rescore_matches(session: AsyncSession, user_id: UUID) -> int:
 async def _lock_profile(session: AsyncSession, user_id: UUID) -> ProfileRow:
     await session.execute(insert(ProfileRow).values(user_id=user_id).on_conflict_do_nothing())
     return await session.get_one(ProfileRow, user_id, with_for_update=True)
+
+
+def _copy_starting_distance(row: ProfileRow, preset: Preset) -> None:
+    # Without a place, every matching job in the country would be scored.
+    if preset.radius_miles is not None and preset.zip_code is None:
+        raise HTTPException(422, "Enter your zip code first.")
+    _set_distance(row, DistanceFields.model_validate(preset))
+
+
+def _set_distance(row: ProfileRow, fields: DistanceFields) -> None:
+    for name, value in fields.model_dump().items():
+        setattr(row, name, value)
 
 
 def _confirm_fields(row: ProfileRow, fields: ProfileFields, preset_id: int | None) -> None:

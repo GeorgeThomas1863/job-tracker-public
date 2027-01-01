@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.client import PURPOSES
@@ -10,15 +11,17 @@ from app.config import get_settings
 from app.db import engine, session_factory
 from app.enums import AiPurpose, DescriptionState, JobStatus, MatchState, Platform
 from app.event_loop import run_async
-from app.models import Company, Job, Profile, User, UserJob
+from app.models import Company, Job, Preset, Profile, Town, User, UserJob, ZipCode
 from app.models.base import utc_now
+from app.places.names import town_search_name
+from app.places.place_jobs import place_company_jobs
 
 DEMO_PASSWORD = "demo-password-123"
 LOCATIONS = (
-    ("Austin, TX", False),
+    ("Alphaton, TX", False),
     ("Remote, US", True),
-    ("Denver, CO", False),
-    ("Chicago, IL", None),
+    ("Deltaton, CO", False),
+    ("Charlieton, IL", None),
 )
 
 
@@ -92,13 +95,59 @@ async def seed_demo() -> None:
     try:
         password_hash = await hash_password(DEMO_PASSWORD)
         async with session_factory() as session:
+            await add_places(session)
+            await add_demo_presets(session)
             await add_user(session, "admin", password_hash, is_admin=True, target_title="Manager")
-            await add_user(session, "unverified", password_hash, is_verified=False)
             for profession in (NURSE, ACCOUNTANT):
                 await add_profession(session, profession, password_hash)
+            await add_distance_user(session, password_hash)
             await session.commit()
     finally:
         await engine.dispose()
+
+
+async def add_distance_user(session: AsyncSession, password_hash: str) -> None:
+    user_id = await add_user(
+        session, "distance-nurse", password_hash, target_title=NURSE.target_title
+    )
+    nurse_id = await session.scalar(select(User.id).where(User.username == NURSE.username))
+    matches = await session.scalars(select(UserJob).where(UserJob.user_id == nurse_id))
+    for match in matches:
+        values = {}
+        for column in UserJob.__table__.columns:
+            if column.name not in {"id", "user_id"}:
+                values[column.name] = getattr(match, column.name)
+        session.add(UserJob(user_id=user_id, **values))
+
+
+async def add_places(session: AsyncSession) -> None:
+    for code, name, state, latitude, longitude in (
+        ("00011", "Alphaton", "TX", 10.0, -40.0),
+        ("00015", "Deltaton", "CO", 20.0, -40.0),
+        ("00016", "Charlieton", "IL", 30.0, -40.0),
+    ):
+        session.add(ZipCode(code=code, latitude=latitude, longitude=longitude))
+        session.add(
+            Town(
+                name=name,
+                search_name=town_search_name(name),
+                state=state,
+                latitude=latitude,
+                longitude=longitude,
+            )
+        )
+    await session.flush()
+
+
+async def add_demo_presets(session: AsyncSession) -> None:
+    for preset in (
+        Preset(name="CTI", target_titles=["Cyber Threat Intelligence"]),
+        Preset(name="Nursing", target_titles=["Nurse"], radius_miles=30, include_remote=True),
+    ):
+        existing = await session.scalar(select(Preset.id).where(Preset.name == preset.name))
+        if existing is None:
+            session.add(preset)
+    await session.flush()
 
 
 async def add_user(
@@ -107,14 +156,12 @@ async def add_user(
     password_hash: str,
     *,
     is_admin: bool = False,
-    is_verified: bool = True,
     target_title: str | None = None,
 ) -> UUID:
     user = User(
         email=f"{username}@example.com",
         username=username,
         password_hash=password_hash,
-        verified_at=utc_now() if is_verified else None,
         is_admin=is_admin,
     )
     session.add(user)
@@ -139,6 +186,8 @@ async def add_profession(session: AsyncSession, profession: Profession, password
             await session.flush()
             session.add(build_match(profession, number, kind, user_id, job.id, now))
             number += 1
+    for company in companies:
+        await place_company_jobs(session, company.id)
 
 
 async def add_companies(session: AsyncSession, profession: Profession) -> list[Company]:

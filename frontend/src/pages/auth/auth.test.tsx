@@ -1,16 +1,15 @@
-import { StrictMode, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { LOGGED_OUT, makeUser } from '../../test/builders';
-import { countCalls, fakeApi } from '../../test/fakeApi';
+import { fakeApi } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import ForgotPasswordPage from './ForgotPasswordPage';
 import LoginPage from './LoginPage';
 import ResetPasswordPage from './ResetPasswordPage';
 import SignupPage from './SignupPage';
-import VerifyPage from './VerifyPage';
 
-const USER = makeUser({ is_verified: false, has_confirmed_profile: false });
+const USER = makeUser({ has_confirmed_profile: false });
 
 function renderPage(page: ReactElement, route = '/start') {
   return renderApp(
@@ -55,6 +54,15 @@ test('signing up with a taken email says so', async () => {
   ]);
   await submitSignup();
   expect(await screen.findByRole('alert')).toHaveTextContent('That email is already used');
+});
+
+test('the eye button shows and hides the sign-up password', async () => {
+  const { user } = renderPage(<SignupPage />);
+  const input = screen.getByLabelText('Password');
+  await user.click(screen.getByRole('button', { name: 'Show password' }));
+  expect(input).toHaveAttribute('type', 'text');
+  await user.click(screen.getByRole('button', { name: 'Hide password' }));
+  expect(input).toHaveAttribute('type', 'password');
 });
 
 test('logging in with a confirmed profile leads to the job list', async () => {
@@ -113,36 +121,4 @@ test.each([
   await user.type(screen.getByLabelText('New password'), 'long enough password');
   await user.click(screen.getByRole('button', { name: 'Reset password' }));
   expect(await screen.findByText(outcome)).toBeVisible();
-});
-
-test('a verification link is used once, even when effects run twice', async () => {
-  const fetch = fakeApi([
-    { path: '/api/auth/me', body: USER },
-    { path: '/api/auth/verify', method: 'POST', status: 204 },
-  ]);
-  renderPage(
-    <StrictMode>
-      <VerifyPage />
-    </StrictMode>,
-    '/start?token=abc',
-  );
-  expect(await screen.findByText(/Email verified/)).toBeVisible();
-  expect(countCalls(fetch, '/api/auth/verify')).toBe(1);
-});
-
-test('an expired verification link is explained and a logged-in user can get a new one', async () => {
-  fakeApi([
-    { path: '/api/auth/me', body: USER },
-    {
-      path: '/api/auth/verify',
-      method: 'POST',
-      status: 422,
-      body: { detail: 'This link has expired' },
-    },
-    { path: '/api/auth/resend-verification', method: 'POST', status: 204 },
-  ]);
-  const { user } = renderPage(<VerifyPage />, '/start?token=old');
-  expect(await screen.findByRole('alert')).toHaveTextContent('This link has expired');
-  await user.click(await screen.findByRole('button', { name: 'Send a new verification link' }));
-  expect(await screen.findByText('Verification email sent.')).toBeVisible();
 });

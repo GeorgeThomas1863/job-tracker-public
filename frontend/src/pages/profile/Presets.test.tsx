@@ -12,6 +12,7 @@ const CTI: Preset = {
   ...toProfileFields(readProfileValues(EMPTY_PROFILE)),
   id: 1,
   name: 'CTI',
+  company_count: 0,
   target_titles: ['Threat Hunter'],
 };
 const CONFIRMED_AT = '2026-12-20T10:00:00Z';
@@ -29,12 +30,28 @@ const OWN: Profile = {
 };
 
 function openProfile(profile: Profile, replies: FakeReply[] = []) {
+  const profileReply = { path: '/api/profile', body: profile };
   const fetch = fakeApi([
     { path: '/api/auth/me', body: makeUser() },
-    { path: '/api/profile', body: profile },
+    profileReply,
     { path: '/api/presets', body: [CTI] },
     ...replies,
   ]);
+  const reply = fetch.getMockImplementation()!;
+  fetch.mockImplementation(async (input, init) => {
+    const response = await reply(input, init);
+    const path = String(input);
+    if (
+      init?.method === 'PUT' &&
+      response.ok &&
+      (path === '/api/profile' ||
+        path === '/api/profile/preset' ||
+        path === '/api/profile/distance')
+    ) {
+      profileReply.body = (await response.clone().json()) as Profile;
+    }
+    return response;
+  });
   const app = renderApp(
     <Routes>
       <Route path="/profile" element={<ProfilePage />} />
@@ -164,4 +181,88 @@ test('leaving a preset keeps its values as an own profile', async () => {
   await user.click(screen.getByRole('button', { name: 'Switch' }));
   expect(await screen.findByText('Fill in from a resume (optional)')).toBeVisible();
   expect(readSentBody(fetch, 'PUT')).toMatchObject({ target_titles: ['Threat Hunter'] });
+});
+
+test.each([OWN, ON_CTI])(
+  'distance saves preserve unsaved profile or preset edits',
+  async (profile) => {
+    const saved = { ...profile, zip_code: '00011', radius_miles: 30, include_remote: true };
+    const { user, queryClient } = openProfile(profile, [
+      { path: '/api/profile/distance', method: 'PUT', body: saved },
+    ]);
+    await user.type(await screen.findByLabelText('Skills'), 'Unsaved skill');
+    await user.type(screen.getByLabelText('Zip code'), '00011');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Distance saved.')).toBeVisible();
+    expect(screen.getByText('Unsaved skill')).toBeVisible();
+    expect(queryClient.getQueryData(['profile', 'user-1'])).toEqual(saved);
+  },
+);
+
+test('the distance control precedes the preset choices for a new user', async () => {
+  openProfile({ ...EMPTY_PROFILE, remote_only: true });
+  const choice = await screen.findByRole('button', { name: 'Use the CTI preset' });
+  const distance = screen.getByRole('form', { name: 'Distance' });
+  expect(distance.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByText(/The distance filter does nothing/)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Zip codes from GeoNames' })).toHaveAttribute(
+    'href',
+    'https://www.geonames.org',
+  );
+});
+
+test('a pending profile change disables distance saving', async () => {
+  const { user, queryClient } = openProfile(OWN);
+  await screen.findByLabelText('Skills');
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const mutation = queryClient.getMutationCache().build(queryClient, {
+    mutationKey: ['change-profile'],
+    mutationFn: () => pending,
+  });
+  let result!: Promise<void>;
+  await act(async () => {
+    result = mutation.execute(undefined);
+  });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled());
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await act(async () => {
+    finish();
+    await result;
+  });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+});
+
+test('switching presets replaces an unsaved distance draft with the copied values', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const { user } = openProfile(OWN, [
+    {
+      path: '/api/profile/preset',
+      method: 'PUT',
+      body: { ...ON_CTI, zip_code: '00013', radius_miles: 50, include_remote: false },
+    },
+  ]);
+  await user.type(await screen.findByLabelText('Zip code'), '00011');
+  await user.selectOptions(screen.getByLabelText('Profile in use'), 'CTI');
+  await user.click(screen.getByRole('button', { name: 'Switch' }));
+  await waitFor(() => expect(screen.getByLabelText('Zip code')).toHaveValue('00013'));
+  expect(screen.getByLabelText('Miles')).toHaveValue(50);
+  expect(screen.getByLabelText('Include remote jobs')).not.toBeChecked();
+});
+
+test('a new user cannot choose a preset during a distance save', async () => {
+  const { user, fetch } = openProfile(EMPTY_PROFILE);
+  const preset = await screen.findByRole('button', { name: 'Use the CTI preset' });
+  fetch.mockImplementation(() => new Promise<Response>(() => {}));
+  await user.type(screen.getByLabelText('Zip code'), '00011');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(preset).toBeDisabled());
+  expect(screen.getByRole('button', { name: 'Create my own profile' })).toBeDisabled();
+  await user.click(preset);
+  expect(readSentBody(fetch, 'PUT')).toMatchObject({ zip_code: '00011' });
+  for (const [url] of fetch.mock.calls) {
+    expect(url).not.toBe('/api/profile/preset');
+  }
 });

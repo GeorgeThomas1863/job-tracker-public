@@ -20,7 +20,7 @@ async def test_listing_reads_the_sites_fields() -> None:
     job = listing.jobs[0]
     assert (job.source_id, job.url, job.title) == ("job-1", JOB_URL, "Engineer & Analyst")
     assert job.department == "Engineering"
-    assert job.location == "Berlin"
+    assert job.location == "Betaburg"
     assert job.country_codes == ["DE"]
     assert job.is_remote is True
     assert job.posted_at is None
@@ -36,7 +36,7 @@ async def test_walks_pages_and_merges_location_duplicates_even_on_a_duplicate_on
         if page == 1:
             data["items"][0]["id"] = "job-1"
             data["items"][0]["locations"] = [
-                {"name": "Paris", "countryCode": "FR", "workplaceType": "REMOTE"}
+                {"name": "Papaville", "countryCode": "FR", "workplaceType": "REMOTE"}
             ]
         data["totalItems"] = 3
         return reply(data)
@@ -47,7 +47,7 @@ async def test_walks_pages_and_merges_location_duplicates_even_on_a_duplicate_on
     assert "page=0&pageSize=50" in requested[0]
     assert listing.is_complete
     assert [job.source_id for job in listing.jobs] == ["job-1", "job-3"]
-    assert listing.jobs[0].location == "Berlin; Paris"
+    assert listing.jobs[0].location == "Betaburg; Papaville"
     assert listing.jobs[0].country_codes == ["DE", "FR"]
 
 
@@ -148,7 +148,7 @@ async def test_posting_reads_server_rendered_data_without_the_broken_detail_api(
     assert requested == [JOB_URL]
     assert posting.description == "Build useful things.\n\nWe work worldwide."
     assert posting.posted_at == datetime(2026, 12, 20, tzinfo=UTC)
-    assert posting.location == "Berlin"
+    assert posting.location == "Betaburg"
 
 
 @pytest.mark.parametrize("status", [404, 410])

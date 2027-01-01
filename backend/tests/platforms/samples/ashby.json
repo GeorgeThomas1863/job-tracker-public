@@ -4,7 +4,7 @@
       "id": "job-1",
       "title": "Security Engineer",
       "department": "Security",
-      "location": "San Francisco",
+      "location": "San Sample",
       "isRemote": true,
       "workplaceType": "Hybrid",
       "address": {"postalAddress": {"addressCountry": "United States"}},

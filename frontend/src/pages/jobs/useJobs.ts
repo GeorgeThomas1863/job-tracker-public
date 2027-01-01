@@ -5,8 +5,8 @@ import type { JobDetail, JobPage, JobQuery, JobSummary, JobUpdate } from '../../
 
 const SUMMARY_REFRESH_MS = 5000;
 const JOBS_PATH = '/jobs';
-const JOBS_KEY = 'jobs';
-const JOB_KEY = 'job';
+export const JOBS_KEY = 'jobs';
+export const JOB_KEY = 'job';
 export const JOB_SUMMARY_KEY = 'job-summary';
 
 export function useJobList(query: JobQuery) {

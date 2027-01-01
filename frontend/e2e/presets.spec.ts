@@ -1,10 +1,10 @@
-import { signUpVerified } from './support/accounts';
+import { signUp } from './support/accounts';
 import { APP_URL, SITE_ACCESS_FILE } from './support/env';
 import { addWord, createOwnProfile } from './support/pages';
 import { expect, test } from './support/test';
 
 test('a new user picks CTI, answers nothing and reaches the job list', async ({ page }) => {
-  await signUpVerified(page.request);
+  await signUp(page.request);
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Use the CTI preset' }).click();
   await expect(page.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
@@ -13,7 +13,7 @@ test('a new user picks CTI, answers nothing and reaches the job list', async ({ 
 
 test('one user edits a preset and another user sees the change', async ({ page, browser }) => {
   const word = `skill-${Date.now()}`;
-  await signUpVerified(page.request);
+  await signUp(page.request);
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Use the CTI preset' }).click();
   await expect(page.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
@@ -24,7 +24,7 @@ test('one user edits a preset and another user sees the change', async ({ page, 
 
   const context = await browser.newContext({ baseURL: APP_URL, storageState: SITE_ACCESS_FILE });
   const other = await context.newPage();
-  await signUpVerified(other.request);
+  await signUp(other.request);
   await other.goto('/profile');
   await other.getByRole('button', { name: 'Use the CTI preset' }).click();
   await expect(other.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
@@ -34,7 +34,7 @@ test('one user edits a preset and another user sees the change', async ({ page, 
 });
 
 test('an own profile can be swapped for a preset', async ({ page }) => {
-  await signUpVerified(page.request);
+  await signUp(page.request);
   await page.goto('/profile');
   await createOwnProfile(page);
   await addWord(page, 'Target titles', 'Baker');

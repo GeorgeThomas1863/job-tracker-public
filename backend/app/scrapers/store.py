@@ -1,5 +1,4 @@
 import logging
-import re
 
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.dialects.postgresql import Insert, insert
@@ -8,16 +7,15 @@ from sqlalchemy.sql.base import ColumnCollection
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.enums import DescriptionState
-from app.models import Company, Job
+from app.models import Company, Job, JobPlace
 from app.models.base import utc_now
-from app.models.jobs import US_COUNTRY_CODES
+from app.models.jobs import IS_OPEN, US_COUNTRY_CODES
+from app.places.place_jobs import place_company_jobs
 from app.scrapers.base import Board, BoardListing, ListedJob
-from app.scrapers.locations import infer_location
+from app.scrapers.locations import VAGUE_LOCATION, infer_location
 from app.scrapers.text import is_safe_url, optional_text, strip_nul
 
 BATCH_SIZE = 500
-# Sites such as Workday list "3 Locations" instead of naming them.
-VAGUE_LOCATION = r"^\s*\d+\s+locations?\s*$"
 logger = logging.getLogger(__name__)
 
 
@@ -31,15 +29,26 @@ async def save_listing(session: AsyncSession, company_id: int, listing: BoardLis
         if wanted:
             await session.execute(_build_upsert(wanted))
         new_jobs += len(wanted) - len(stored_ids)
+    await place_company_jobs(session, company_id)
+    unknown = await session.scalar(
+        select(func.count())
+        .select_from(Job)
+        .where(
+            Job.company_id == company_id,
+            IS_OPEN,
+            Job.location.is_not(None),
+            Job.location != "",
+            Job.is_remote.is_not(True),
+            ~select(JobPlace.job_id).where(JobPlace.job_id == Job.id).exists(),
+        )
+    )
+    if unknown:
+        logger.info("Company %s: %s open jobs had no known town", company_id, unknown)
     return new_jobs
 
 
 def board_of(company: Company) -> Board:
     return Board(company.platform, company.board_id, company.host)
-
-
-def is_vague_location(location: str | None) -> bool:
-    return not location or re.match(VAGUE_LOCATION, location, re.IGNORECASE) is not None
 
 
 def _build_rows(company_id: int, jobs: list[ListedJob]) -> list[dict]:
@@ -148,7 +157,11 @@ def _build_title_changes(listed: ColumnCollection) -> dict[str, ColumnElement]:
 
 def _build_place_changes(listed: ColumnCollection) -> dict[str, ColumnElement]:
     """Keeps what the posting's own page filled in while the listing says nothing new."""
-    is_vague = or_(listed.location.is_(None), listed.location.regexp_match(VAGUE_LOCATION, "i"))
+    is_vague = or_(
+        listed.location.is_(None),
+        listed.location == "",
+        listed.location.regexp_match(VAGUE_LOCATION, "i"),
+    )
     is_unchanged = or_(is_vague, listed.location.is_not_distinct_from(Job.location))
     keeps_countries = and_(is_unchanged, func.cardinality(listed.country_codes) == 0)
     return {

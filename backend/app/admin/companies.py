@@ -3,15 +3,19 @@ import re
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException
-from sqlalchemy import Select, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.enums import Platform
 from app.failures import describe_failure
 from app.models import Company, ScrapeRunBoard
 from app.pages import fetch_page
+from app.places.area import require_known_zip
+from app.presets.companies import listed_companies
+from app.presets.service import require_presets
 from app.schemas import admin as schemas
 from app.schemas.common import Page
 from app.scrapers.base import Board
@@ -32,7 +36,11 @@ logger = logging.getLogger(__name__)
 async def list_companies(
     session: AsyncSession, query: schemas.CompanyQuery
 ) -> Page[schemas.Company]:
-    matching = _select_companies(query)
+    conditions = filter_conditions(query)
+    if query.preset_id is not None:
+        is_listed = Company.id.in_(listed_companies(query.preset_id))
+        conditions.append(is_listed if query.on_preset else ~is_listed)
+    matching = select(Company).where(*conditions)
     rows, total = await fetch_page(session, matching, query.page, Company.name, Company.id)
     companies = [company for (company,) in rows]
     latest = await _latest_results(session, companies)
@@ -41,7 +49,8 @@ async def list_companies(
 
 
 async def create_company(session: AsyncSession, data: schemas.CompanyCreate) -> schemas.Company:
-    company = Company(**data.model_dump())
+    company = Company(**data.model_dump(exclude={"preset_ids"}))
+    company.presets = await require_presets(session, data.preset_ids)
     await _save_company(session, company)
     return _company_response(company, None)
 
@@ -50,7 +59,10 @@ async def edit_company(
     session: AsyncSession, company_id: int, data: schemas.CompanyPatch
 ) -> schemas.Company:
     company = await _require_company(session, company_id)
-    for field, value in data.model_dump(exclude_unset=True).items():
+    # Before the other edits: this reads the database, which would write them outside the 409 below.
+    if data.preset_ids is not None:
+        company.presets = await require_presets(session, data.preset_ids)
+    for field, value in data.model_dump(exclude_unset=True, exclude={"preset_ids"}).items():
         setattr(company, field, value)
     await _save_company(session, company)
     latest = await _latest_results(session, [company])
@@ -100,15 +112,15 @@ def _host_name(company: Company) -> str:
     return company.host
 
 
-def _select_companies(query: schemas.CompanyQuery) -> Select:
-    statement = select(Company)
-    if query.search:
-        statement = statement.where(Company.name.icontains(query.search, autoescape=True))
-    if query.platform:
-        statement = statement.where(Company.platform == query.platform)
-    if query.is_active is not None:
-        statement = statement.where(Company.is_active == query.is_active)
-    return statement
+def filter_conditions(filters: schemas.CompanyFilters) -> list[ColumnElement]:
+    conditions = []
+    if filters.search:
+        conditions.append(Company.name.icontains(filters.search, autoescape=True))
+    if filters.platform:
+        conditions.append(Company.platform == filters.platform)
+    if filters.is_active is not None:
+        conditions.append(Company.is_active == filters.is_active)
+    return conditions
 
 
 async def _require_company(session: AsyncSession, company_id: int) -> Company:
@@ -121,6 +133,10 @@ async def _require_company(session: AsyncSession, company_id: int) -> Company:
 async def _save_company(session: AsyncSession, company: Company) -> None:
     try:
         validate_company(company)
+        if company.home_zip is not None:
+            # The edits must not be written yet, or a repeated board would fail outside the 409 below.
+            with session.no_autoflush:
+                await require_known_zip(session, company.home_zip)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     session.add(company)
@@ -155,7 +171,9 @@ def _company_response(company: Company, latest: ScrapeRunBoard | None) -> schema
         board_id=company.board_id,
         host=company.host,
         careers_url=company.careers_url,
+        home_zip=company.home_zip,
         is_active=company.is_active,
+        preset_ids=[preset.id for preset in company.presets],
         last_run=board_response(latest, company.name) if latest else None,
     )
 

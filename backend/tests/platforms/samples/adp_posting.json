@@ -5,7 +5,7 @@
   "requisitionDescription": "<div><p>NERC&rsquo;s mission.</p><p>Pay is listed.</p></div>",
   "requisitionLocations": [
     {
-      "address": { "cityName": "Athens", "countrySubdivisionLevel1": { "codeValue": "TX" } }
+      "address": { "cityName": "Testville", "countrySubdivisionLevel1": { "codeValue": "TX" } }
     }
   ]
 }

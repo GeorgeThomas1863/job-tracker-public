@@ -1,6 +1,6 @@
 import { ColumnHeadings } from '../../components/ColumnHeadings';
 import { Link } from 'react-router';
-import type { Run } from '../../api/types';
+import type { Preset, Run } from '../../api/types';
 import { StatusBadge } from '../../components/StatusBadge';
 import { RelativeDate } from '../../components/RelativeDate';
 
@@ -15,7 +15,7 @@ const RUN_COLUMNS = {
   closed: 'Closed',
 };
 
-export function RunHistory({ runs }: { runs: Run[] }) {
+export function RunHistory({ runs, presets }: { runs: Run[]; presets: readonly Preset[] }) {
   return (
     <table className="responsive">
       <ColumnHeadings columns={RUN_COLUMNS} />
@@ -23,7 +23,8 @@ export function RunHistory({ runs }: { runs: Run[] }) {
         {runs.map((run) => (
           <tr key={run.id}>
             <td data-label={RUN_COLUMNS.run}>
-              <Link to={`/admin/runs/${run.id}`}>Run {run.id}</Link> ({run.trigger})
+              <Link to={`/admin/runs/${run.id}`}>Run {run.id}</Link> ({run.trigger}
+              {describePreset(run, presets)})
             </td>
             <td data-label={RUN_COLUMNS.status}>
               <StatusBadge status={run.status} />
@@ -43,4 +44,9 @@ export function RunHistory({ runs }: { runs: Run[] }) {
       </tbody>
     </table>
   );
+}
+
+function describePreset(run: Run, presets: readonly Preset[]): string {
+  const preset = presets.find((candidate) => candidate.id === run.preset_id);
+  return preset ? `, ${preset.name} only` : '';
 }

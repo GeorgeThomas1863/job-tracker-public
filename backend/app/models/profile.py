@@ -1,15 +1,20 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.auth import NOT_DISABLED, User
+from app.models.auth import NOT_DISABLED
 from app.models.base import Base, utc_now
-from app.models.search_fields import SearchFields, search_field_checks
+from app.models.search_fields import (
+    DistanceFields,
+    SearchFields,
+    distance_field_check,
+    search_field_checks,
+)
 
 
-class Profile(SearchFields, Base):
+class Profile(DistanceFields, SearchFields, Base):
     __tablename__ = "profiles"
 
     user_id: Mapped[UUID] = mapped_column(
@@ -26,9 +31,15 @@ class Profile(SearchFields, Base):
         DateTime(timezone=True), default=utc_now, onupdate=utc_now, server_default=func.now()
     )
 
-    __table_args__ = search_field_checks()
+    __table_args__ = (
+        *search_field_checks(),
+        distance_field_check(),
+        CheckConstraint(
+            "(zip_code IS NULL) = (radius_miles IS NULL)", name="distance_fields_paired"
+        ),
+    )
 
 
 CONFIRMED_PROFILE = Profile.confirmed_at.is_not(None)
 # Matching runs only for these users.
-MATCHABLE_USER = (User.verified_at.is_not(None), NOT_DISABLED, CONFIRMED_PROFILE)
+MATCHABLE_USER = (NOT_DISABLED, CONFIRMED_PROFILE)

@@ -12,7 +12,7 @@ from fastapi import Depends
 from sqlalchemy import select, text
 
 from app import run_api
-from app.auth.dependencies import admin_user, current_session, current_user, verified_user
+from app.auth.dependencies import admin_user, current_session, current_user
 from app.auth.tokens import hash_token
 from app.cli import make_admin
 from app.config import Settings
@@ -49,10 +49,6 @@ async def protected_client(site_cookies):
 
     @app.get("/user")
     async def user_route(user: Annotated[User, Depends(current_user)]):
-        return {"id": str(user.id)}
-
-    @app.get("/verified")
-    async def verified_route(user: Annotated[User, Depends(verified_user)]):
         return {"id": str(user.id)}
 
     @app.get("/admin")
@@ -109,12 +105,9 @@ async def test_disabled_user_is_unauthorized(make_user, login_as, protected_clie
     assert (await protected_client.get("/user")).status_code == 401
 
 
-async def test_verification_and_admin_checks(make_user, login_as, protected_client):
-    user = await make_user(verified=False)
+async def test_admin_check(make_user, login_as, protected_client):
+    user = await make_user()
     await login_as(user, client=protected_client)
-    response = await protected_client.get("/verified")
-    assert response.status_code == 403
-    assert response.json() == {"detail": "Verify your email first"}
     assert (await protected_client.get("/admin")).status_code == 403
     await make_admin(user.email.upper())
     assert (await protected_client.get("/admin")).status_code == 200

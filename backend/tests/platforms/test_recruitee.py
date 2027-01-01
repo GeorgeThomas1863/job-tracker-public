@@ -17,7 +17,9 @@ async def test_an_offer_is_listed_with_its_text_places_and_pay() -> None:
     job = listing.jobs[0]
     assert (job.source_id, job.url) == ("101", "https://careers.acme.com/o/account-executive")
     assert job.description == "Sell things.\n\nFive years."
-    assert job.location == "Austin, Texas, United States; London, Greater London, United Kingdom"
+    assert (
+        job.location == "Alphaton, Texas, United States; Limaton, Greater Limaton, United Kingdom"
+    )
     assert job.country_codes == ["US", "GB"]
     assert job.is_remote is False
     assert job.salary == "$90,000 - $110,000 USD (year)"

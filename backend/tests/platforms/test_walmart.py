@@ -14,7 +14,7 @@ JOB = {
     "jobPostingTitle": "Baker &amp; Packer",
     "jobPostingDescription": "<p>Bake</p>",
     "jobPostingStartDate": "2026-04-14T00:00:00.000+00:00",
-    "primaryLocation": {"city": "BENTONVILLE", "stateCode": "AR", "countryCode": "US"},
+    "primaryLocation": {"city": "WHISKEYTON", "stateCode": "AR", "countryCode": "US"},
     "payRange": [{"min": "17.00", "max": "25.00"}],
     "payFrequency": "Hourly",
     "requisitionStatus": {"id": "OPEN"},
@@ -49,7 +49,7 @@ async def test_a_cut_off_sitemap_fails() -> None:
 async def test_a_posting_gives_title_place_and_pay() -> None:
     posting = await read(page(JOB))
     assert (posting.title, posting.description) == ("Baker & Packer", "Bake")
-    assert posting.location == "Bentonville, AR, US"
+    assert posting.location == "Whiskeyton, AR, US"
     assert posting.salary == "$17 - $25 (Hourly)"
     assert posting.posted_at.year == 2026
 

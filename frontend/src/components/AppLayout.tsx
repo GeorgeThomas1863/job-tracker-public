@@ -1,6 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
 import { useCurrentUser } from '../session/useCurrentUser';
-import { VerificationBanner } from '../session/VerificationBanner';
 import { AccountMenu } from './AccountMenu';
 import { APP_NAME } from './appName';
 import styles from './AppLayout.module.css';
@@ -29,7 +28,6 @@ export function AppLayout() {
         {user && <AccountMenu user={user} />}
       </header>
       <main id="main" tabIndex={-1} className={styles.main}>
-        <VerificationBanner />
         <Outlet />
       </main>
     </>

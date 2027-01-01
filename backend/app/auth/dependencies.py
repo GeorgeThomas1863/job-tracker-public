@@ -41,15 +41,6 @@ async def current_user(login: CurrentLogin, session: DbSession) -> User:
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
-async def verified_user(user: CurrentUser) -> User:
-    if user.verified_at is None:
-        raise HTTPException(403, "Verify your email first")
-    return user
-
-
-VerifiedUser = Annotated[User, Depends(verified_user)]
-
-
 async def admin_user(user: CurrentUser) -> User:
     if not user.is_admin:
         raise HTTPException(403, "Admin access required")

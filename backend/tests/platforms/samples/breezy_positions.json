@@ -7,8 +7,8 @@
     "department": "Revenue",
     "salary": "$20.13 / hour",
     "locations": [
-      {"name": "Chicago, IL", "country": {"id": "US"}, "is_remote": true, "remote_details": {"value": "remote-location"}},
-      {"name": "London, GB", "country": {"id": "GB"}, "is_remote": false}
+      {"name": "Charlieton, IL", "country": {"id": "US"}, "is_remote": true, "remote_details": {"value": "remote-location"}},
+      {"name": "Limaton, GB", "country": {"id": "GB"}, "is_remote": false}
     ]
   },
   {
@@ -17,6 +17,6 @@
     "url": "https://acme.breezy.hr/p/96cfea372936-analyst",
     "department": null,
     "salary": "",
-    "location": {"name": "Portland, ME", "country": {"id": "US"}, "is_remote": true, "remote_details": {"value": "hybrid"}}
+    "location": {"name": "Portsample, ME", "country": {"id": "US"}, "is_remote": true, "remote_details": {"value": "hybrid"}}
   }
 ]

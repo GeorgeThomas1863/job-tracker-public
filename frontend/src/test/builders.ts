@@ -7,6 +7,7 @@ import {
   type JobDetail,
   type JobSummary,
   type Page,
+  type Preset,
   type Profile,
   type Run,
   type User,
@@ -20,6 +21,9 @@ export const LOGGED_OUT: FakeReply = {
 };
 
 export const EMPTY_PROFILE: Profile = {
+  zip_code: null,
+  radius_miles: null,
+  include_remote: true,
   target_titles: [],
   title_keywords: [],
   excluded_title_words: [],
@@ -54,7 +58,6 @@ export function makeUser(changes: Partial<User> = {}): User {
     id: 'user-1',
     email: 'user@example.test',
     username: 'reader',
-    is_verified: true,
     is_admin: false,
     has_confirmed_profile: true,
     ...changes,
@@ -66,7 +69,8 @@ export function makeJob(changes: Partial<JobDetail> = {}): JobDetail {
     id: 7,
     title: 'Ward Nurse',
     company_name: 'Acme Health',
-    location: 'Boston',
+    location: 'Bravoton',
+    distance_miles: null,
     is_remote: null,
     salary: null,
     posted_at: null,
@@ -101,6 +105,10 @@ export function makeSummary(changes: Partial<JobSummary> = {}): JobSummary {
   };
 }
 
+export function makePreset(changes: Partial<Preset> = {}): Preset {
+  return { ...EMPTY_PROFILE, id: 4, name: 'CTI', company_count: 0, ...changes };
+}
+
 export function makeCompany(changes: Partial<Company> = {}): Company {
   return {
     id: 3,
@@ -109,7 +117,9 @@ export function makeCompany(changes: Partial<Company> = {}): Company {
     board_id: 'amd',
     host: 'careers.amd.com',
     careers_url: null,
+    home_zip: null,
     is_active: true,
+    preset_ids: [],
     last_run: null,
     ...changes,
   };
@@ -133,6 +143,7 @@ export function makeBoardResult(changes: Partial<BoardResult> = {}): BoardResult
 export function makeRun(changes: Partial<Run> = {}): Run {
   return {
     id: 5,
+    preset_id: null,
     trigger: 'manual',
     status: 'running',
     started_at: null,

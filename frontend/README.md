@@ -16,7 +16,7 @@ Import each component from its own file in `src/components`. A question mark mar
 
 | Component      | Props                                                                                                             |
 | -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| AppLayout      | None; renders the route outlet, navigation, account menu, and verification banner                                 |
+| AppLayout      | None; renders the route outlet, navigation, and account menu                                                      |
 | Button         | Native button props; `variant?: 'primary' \| 'secondary' \| 'danger'`, `busy?: boolean`; default type is button   |
 | TextField      | Native input props; `label: string`, `hint?: string`                                                              |
 | TextArea       | Native textarea props; `label: string`, `hint?: string`                                                           |
@@ -35,7 +35,7 @@ Import each component from its own file in `src/components`. A question mark mar
 | ScoreBadge     | `score: number \| null`                                                                                           |
 | AccountMenu    | `user: User`; used by AppLayout                                                                                   |
 
-`useCurrentUser()` returns the TanStack Query result containing `User | null`. Only a 401 means logged out; other errors remain visible. `CURRENT_USER_QUERY_KEY` is shared: after login or signup, set its data to the returned user. After profile confirmation or email verification, invalidate that query. Logout clears cached private data. The route guards render an outlet; profile and account routes need login, job and admin routes also need a confirmed profile, and admin routes also need admin access. Verification and password reset links are public so an emailed link works with an existing session.
+`useCurrentUser()` returns the TanStack Query result containing `User | null`. Only a 401 means logged out; other errors remain visible. `CURRENT_USER_QUERY_KEY` is shared: after login or signup, set its data to the returned user. After profile confirmation, invalidate that query. Logout clears cached private data. The route guards render an outlet; profile and account routes need login, job and admin routes also need a confirmed profile, and admin routes also need admin access. Password reset links are public so an emailed link works with an existing session.
 
 `request<T>(path, { method?, query?, body?, signal? })` accepts paths such as `/jobs`, adds `/api`, includes cookies, and returns typed JSON. Pass a `FormData` body for resume drafting; other bodies are encoded as JSON. A 204 returns undefined. HTTP failures throw `ApiError` with `status` and `detail`. Cancellation preserves AbortError. Contract shapes and shared values live in `src/api/types.ts`; display labels live in `src/api/labels.ts`.
 

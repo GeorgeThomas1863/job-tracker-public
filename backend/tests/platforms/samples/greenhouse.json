@@ -4,7 +4,7 @@
       "id": 123456,
       "absolute_url": "https://job-boards.greenhouse.io/testco/jobs/123456",
       "title": "Security Analyst",
-      "location": {"name": "New York, NY"},
+      "location": {"name": "Novemberton, NY"},
       "departments": [{"name": "Security"}],
       "metadata": [{"name": "Location Type", "value": "Remote"}],
       "content": "&lt;p&gt;Job description &amp;amp; duties.&lt;/p&gt;",

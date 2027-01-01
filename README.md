@@ -51,12 +51,16 @@ Testing:
 
        uv run --project backend python -m app.cli init-db
 
-5. Start the backend and frontend (next section), open `http://localhost:<FRONTEND_PORT>`, enter the site password and sign up. Open the verification link that prints in the backend terminal (or arrives by email when SMTP is set).
-6. Make yourself the admin:
+5. Load the map position of every US zip code and town. It takes under a minute, and running it again updates them:
+
+       uv run --project backend python -m app.cli load-places
+
+6. Start the backend and frontend (next section), open `http://localhost:<FRONTEND_PORT>`, enter the site password and sign up.
+7. Make yourself the admin:
 
        uv run --project backend python -m app.cli make-admin <your-email>
 
-7. Load the companies from a Job Finder company file:
+8. Load the companies from a Job Finder company file:
 
        uv run --project backend python -m app.cli import-companies <path-to-slugs.json>
 
@@ -74,6 +78,26 @@ The backend command starts the API and the worker, which does the scraping and s
 A preset is a ready-made profile. A new user can pick one and skip the profile form. Presets are shared: anyone can edit one on the Profile page, and the edit applies to everyone who uses it.
 
 To add a preset, add an entry to `backend/app/presets/starter_presets.json`, then run `init-db` again. The entry needs a `name` and at least one of `target_titles` or `title_keywords`. `init-db` only adds presets the database lacks, so it never undoes edits made in the app.
+
+A preset can have its own list of companies. Users on it are matched only to jobs at those companies and see only those jobs, plus any job they have given a status. A preset with an empty list covers every company, and so does a user's own profile. A company can be on several presets.
+
+An admin manages the lists on the Companies page: pick a preset on the left, then add or remove companies one at a time or all that match the search. To replace a preset's whole list, put one company name per line in a file and run:
+
+    uv run --project backend python -m app.cli set-preset-companies <preset> <path-to-names.txt>
+
+The daily scrape covers every company. On the Runs page an admin can start a run for one preset's companies only.
+
+## Distance
+
+Above the job list or on Profile, enter a known five-digit US zip code and a whole number of miles from 1 to 500, then press the distance control's Save button. Miles start at 30 and remote jobs are included by default. Clear the zip code to remove the filter. Distance is a straight line; jobs with a saved status stay visible. Remote jobs only makes the distance filter inactive. With remote jobs turned off, a remote job still passes if it names a nearby town.
+
+Distance belongs to each user. Presets can supply starting values only when the user has no zip code; a preset with miles but no zip code requires the user to save a zip code first. Editing a preset never changes a user's distance.
+
+Admins can set a company's home zip code on Companies. Jobs with unknown places use it when available; otherwise those jobs are skipped. A vague listing can have its page read first to find a place.
+
+## Zip codes and towns
+
+`load-places` downloads them from the US Census Bureau and [GeoNames](https://www.geonames.org) (licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The distance filter uses these positions to match jobs.
 
 ## Check the AI and a company board
 
@@ -94,7 +118,7 @@ Use a separate database and a separate settings file that also has `AI_MODE=fake
     uv run --project backend python -m app.cli init-db
     uv run --project backend python backend/scripts/seed_demo.py
 
-It adds `admin`, `nurse`, `accountant` and `unverified` (each `<name>@example.com`, password `demo-password-123`). Never use it on a database real users can reach.
+It adds `admin`, `nurse` and `accountant` (each `<name>@example.com`, password `demo-password-123`). Never use it on a database real users can reach.
 
 ## Test
 

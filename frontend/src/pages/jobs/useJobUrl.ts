@@ -41,6 +41,7 @@ export function useJobUrl(view: JobView) {
     setSort: (sort: JobSort, direction: SortDirection) =>
       write({ sort, direction, page: undefined }),
     setPage: (page: number) => write({ page }),
+    resetPage: () => write({ page: undefined }, true),
     openJob: (job: number) => write({ job }),
     closeJob: () => write({ job: undefined }, true),
   };

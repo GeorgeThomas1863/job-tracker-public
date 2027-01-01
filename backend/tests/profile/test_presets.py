@@ -39,17 +39,6 @@ async def test_choosing_a_preset_confirms_the_profile_and_starts_matching(
     queue.assert_awaited_once_with(user.id)
 
 
-async def test_an_unverified_user_can_choose_but_nothing_runs(
-    api_client, make_user, login_as, queue, cti
-) -> None:
-    await login_as(await make_user(verified=False))
-
-    response = await api_client.put("/api/profile/preset", json={"preset_id": cti.id})
-
-    assert response.status_code == 200
-    queue.assert_not_awaited()
-
-
 async def test_editing_a_preset_changes_it_for_everyone_on_it(
     api_client, user, make_user, queue, cti, db_session
 ) -> None:
@@ -137,7 +126,12 @@ async def test_starter_presets_are_added_once_and_keep_later_edits(
 ) -> None:
     starter_file = tmp_path / "starter_presets.json"
     starters = [
-        {"name": "Nursing", "target_titles": ["Nurse"]},
+        {
+            "name": "Nursing",
+            "target_titles": ["Nurse"],
+            "radius_miles": 30,
+            "include_remote": False,
+        },
         {"name": "Teaching", "target_titles": ["Teacher"]},
     ]
     starter_file.write_text(json.dumps(starters), encoding="utf-8")
@@ -145,6 +139,7 @@ async def test_starter_presets_are_added_once_and_keep_later_edits(
 
     await add_starter_presets(db_session)
     nursing = await db_session.scalar(select(Preset).where(Preset.name == "Nursing"))
+    assert (nursing.zip_code, nursing.radius_miles, nursing.include_remote) == (None, 30, False)
     nursing.target_titles = ["Edited"]
     await db_session.commit()
 

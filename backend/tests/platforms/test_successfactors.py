@@ -34,7 +34,7 @@ async def test_an_html_site_is_paged_by_its_own_page_size() -> None:
     assert [job.source_id for job in listing.jobs] == ["1420267600", "1453374700", "1500000000"]
     assert listing.is_complete
     first, second = listing.jobs[:2]
-    assert first.location == "Newport News, Virginia, United States"
+    assert first.location == "Sample News, Virginia, United States"
     assert first.posted_at == datetime(2026, 12, 20, tzinfo=UTC)
     assert infer_location(second.location)[1]
 
@@ -50,7 +50,7 @@ async def test_an_api_site_builds_links_without_a_slash_from_the_title() -> None
     assert listing.is_complete
     job = listing.jobs[0]
     assert job.url == "https://careers.example.com/job/Operator%20I%20II/1120-en_US"
-    assert job.location == "Menoken, ND, USA, 58558"
+    assert job.location == "Mikeville, ND, USA, 00020"
     assert job.posted_at == datetime(2026, 8, 14, tzinfo=UTC)
 
 
@@ -65,7 +65,7 @@ async def test_a_posting_is_read_as_plain_text() -> None:
         lambda *args, **kwargs: reply(sample("successfactors_posting.html"))
     )
     assert posting.description == "Inspect the nuclear welds.\nDay shift."
-    assert posting.location == "Newport News, VA"
+    assert posting.location == "Sample News, VA"
     assert posting.posted_at == datetime(2026, 12, 23, 8, tzinfo=UTC)
 
 

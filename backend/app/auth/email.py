@@ -8,10 +8,6 @@ IMPLICIT_TLS_PORT = 465
 STARTTLS_PORT = 587
 
 
-async def send_verification(recipient: str, token: str) -> None:
-    await send_email(recipient, "Verify your email", f"/verify?token={token}")
-
-
 async def send_password_reset(recipient: str, token: str) -> None:
     await send_email(recipient, "Reset your password", f"/reset-password?token={token}")
 

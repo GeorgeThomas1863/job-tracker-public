@@ -2,7 +2,7 @@ import { act, screen } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { AppRoutes } from '../routes';
 import { renderApp } from '../test/render';
-import { countCalls, fakeApi, type FakeReply } from '../test/fakeApi';
+import { fakeApi, type FakeReply } from '../test/fakeApi';
 import { CONFIRMED_PROFILE, LOGGED_OUT, makeUser } from '../test/builders';
 import { CURRENT_USER_QUERY_KEY } from './useCurrentUser';
 
@@ -18,18 +18,6 @@ test('sends users without a confirmed profile to profile', async () => {
   fakeApi([{ path: '/api/auth/me', body: { ...USER, has_confirmed_profile: false } }]);
   renderApp(<AppRoutes />, { route: '/jobs' });
   expect(await screen.findByRole('heading', { name: 'Profile' })).toBeVisible();
-});
-
-test('allows unverified users and resends verification from the banner', async () => {
-  const fetch = fakeApi([
-    { path: '/api/auth/me', body: { ...USER, is_verified: false } },
-    { path: '/api/auth/resend-verification', method: 'POST', status: 204 },
-  ]);
-  const { user } = renderApp(<AppRoutes />, { route: '/jobs' });
-  expect(await screen.findByRole('heading', { name: 'Jobs' })).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Resend verification email' }));
-  expect(await screen.findByText('Verification email sent.')).toBeVisible();
-  expect(countCalls(fetch, '/api/auth/resend-verification')).toBe(1);
 });
 
 test('redirects logged-in users away from login', async () => {

@@ -2,6 +2,9 @@ import re
 
 import pycountry
 
+# Sites such as Workday list "3 Locations" instead of naming them.
+VAGUE_LOCATION = r"^\s*\d+\s+locations?\s*$"
+
 PLACE_SEPARATORS = re.compile(r"[;|/•]| or ")
 PART_SEPARATORS = re.compile(r"[,()\[\]:]|\s+[-–—]\s+")
 # Shapes such as "US-TX-Austin", "IN-KA-Bangalore" and "US-Remote" start with the country.
@@ -99,6 +102,10 @@ CANADIAN_PROVINCES = _subdivisions("CA")
 # NL and PE are left to the Netherlands and Peru.
 CANADIAN_CODES = set(CANADIAN_PROVINCES) - {"NL", "PE"}
 COUNTRY_NAMES = _country_names()
+
+
+def is_vague_location(location: str | None) -> bool:
+    return not location or re.match(VAGUE_LOCATION, location, re.IGNORECASE) is not None
 
 
 def infer_location(location: str | None) -> tuple[list[str], bool | None]:

@@ -33,7 +33,7 @@ async def test_tokens_list_every_country_and_keep_platform_id() -> None:
     assert first.source_id == "internal-1"
     assert first.url == URL
     assert first.country_codes == ["DE"]
-    assert first.location == "Berlin, Germany"
+    assert first.location == "Betaburg, Germany"
     assert first.is_remote is False
     assert first.posted_at.isoformat() == "2026-12-20T00:00:00+00:00"
 
@@ -211,7 +211,7 @@ def job(number: str) -> dict:
         "shortcode": f"SC{number}",
         "title": "Developer",
         "department": ["Engineering"],
-        "location": {"city": "Berlin", "country": "Germany", "country_code": "DE"},
+        "location": {"city": "Betaburg", "country": "Germany", "country_code": "DE"},
         "workplace": "hybrid",
         "published": "2026-12-20",
     }

@@ -58,3 +58,20 @@ def search_field_checks() -> tuple[CheckConstraint, ...]:
             name="seniority_values",
         ),
     )
+
+
+MIN_RADIUS_MILES = 1
+MAX_RADIUS_MILES = 500
+
+
+class DistanceFields:
+    zip_code: Mapped[str | None] = mapped_column(Text)
+    radius_miles: Mapped[int | None] = mapped_column(Integer)
+    include_remote: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+
+def distance_field_check() -> CheckConstraint:
+    return CheckConstraint(
+        f"radius_miles BETWEEN {MIN_RADIUS_MILES} AND {MAX_RADIUS_MILES}",
+        name="radius_miles_range",
+    )

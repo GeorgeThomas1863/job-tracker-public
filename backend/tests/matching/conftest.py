@@ -12,8 +12,8 @@ from app.models import AiUsage, Job, UserJob
 
 @pytest.fixture
 def add_seeker(make_user: Callable) -> Callable:
-    async def create(*titles: str, verified: bool = True, confirmed: bool = True, **fields):
-        user = await make_user(verified=verified)
+    async def create(*titles: str, confirmed: bool = True, **fields):
+        user = await make_user()
         await add_profile(user.id, confirmed=confirmed, target_titles=list(titles), **fields)
         return user
 

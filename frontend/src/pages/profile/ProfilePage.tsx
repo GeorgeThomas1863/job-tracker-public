@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Preset, Profile, User } from '../../api/types';
+import { DistanceForm } from '../../components/DistanceForm';
 import { FormError } from '../../components/FormError';
 import { Spinner } from '../../components/Spinner';
 import { useCurrentUser } from '../../session/useCurrentUser';
@@ -20,7 +21,10 @@ export default function ProfilePage() {
     <div className={styles.column}>
       <h1>Profile</h1>
       {user && profile.data && presets.data && isLoaded ? (
-        <ProfileSetup key={user.id} user={user} profile={profile.data} presets={presets.data} />
+        <>
+          <DistanceForm key={profile.data.preset_id ?? 'own'} />
+          <ProfileSetup key={user.id} user={user} profile={profile.data} presets={presets.data} />
+        </>
       ) : (
         <>
           <FormError error={error} />

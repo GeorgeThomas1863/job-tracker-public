@@ -16,8 +16,8 @@
       },
       "requisitionLocations": [
         {
-          "address": { "cityName": "Athens", "countrySubdivisionLevel1": { "codeValue": "TX" } },
-          "nameCode": { "shortName": "ATHENS, Athens, TX, US" }
+          "address": { "cityName": "Testville", "countrySubdivisionLevel1": { "codeValue": "TX" } },
+          "nameCode": { "shortName": "TESTVILLE, Testville, TX, US" }
         }
       ]
     },

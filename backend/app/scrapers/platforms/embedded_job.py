@@ -9,7 +9,12 @@ from typing import Any
 from bs4 import BeautifulSoup
 
 from app.scrapers.base import BoardError, JobPosting
-from app.scrapers.platforms.fields import format_salary_range, join_parts, with_period
+from app.scrapers.platforms.fields import (
+    format_salary_range,
+    join_parts,
+    join_places,
+    with_period,
+)
 from app.scrapers.text import html_to_text, optional_text, parse_date
 
 JSON_TYPE = re.compile(r"^application/ld\+json", re.IGNORECASE)
@@ -68,7 +73,12 @@ def _list_nodes(block: Any) -> list:
 
 
 def _read_location(places: Any) -> str | None:
-    place = places[0] if isinstance(places, list) and places else places
+    if not isinstance(places, list):
+        places = [places]
+    return join_places(_read_place(place) for place in places)
+
+
+def _read_place(place: Any) -> str | None:
     address = place.get("address") if isinstance(place, dict) else None
     if not isinstance(address, dict):
         return optional_text(address) if isinstance(address, str) else None

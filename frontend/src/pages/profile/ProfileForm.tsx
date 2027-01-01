@@ -41,7 +41,6 @@ export default function ProfileForm({ user, profile, preset }: ProfileFormProps)
       {!preset && (
         <ResumeFill
           userId={user.id}
-          isVerified={user.is_verified}
           hasResume={profile.has_resume}
           filled={filled}
           onDraft={applyDraft}
@@ -62,7 +61,7 @@ export default function ProfileForm({ user, profile, preset }: ProfileFormProps)
         </fieldset>
         <div className={styles.saveBar}>
           <FormError error={save.error} />
-          {save.isSuccess && !isDirty && <SavedNotice isVerified={user.is_verified} />}
+          {save.isSuccess && !isDirty && <SavedNotice />}
           <Button type="submit" busy={save.isPending} disabled={isChanging}>
             {isConfirmed ? 'Save changes' : 'Confirm profile'}
           </Button>

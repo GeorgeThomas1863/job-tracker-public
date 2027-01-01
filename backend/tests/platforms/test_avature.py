@@ -114,13 +114,13 @@ async def test_reads_all_description_sections_and_labeled_fields() -> None:
     html = """<article class="article--details"><p>Build tools.</p></article>
     <article class="article--details"><p>Test tools.</p></article>
     <div class="article__content__view__field__label">Locations</div>
-    <div class="article__content__view__field__value">London, UK</div>
+    <div class="article__content__view__field__value">Limaton, UK</div>
     <div class="article__content__view__field__label">Posting Date</div>
     <div class="article__content__view__field__value">12/20/2026</div>"""
     async with fake_site(lambda *a, **k: reply(html)) as http:
         posting = await avature.fetcher.fetch_posting(BOARD, URL, "12", http)
     assert posting.description == "Build tools.\n\nTest tools."
-    assert posting.location == "London, UK"
+    assert posting.location == "Limaton, UK"
     assert posting.posted_at.day == 20
 
 
@@ -243,13 +243,13 @@ async def test_synopsys_dates_and_country_fields_are_read_without_guessing() -> 
     <div class="article__content__view__field__label">Country</div>
     <div class="article__content__view__field__value">Sri Lanka</div>
     <div class="article__content__view__field__label">City</div>
-    <div class="article__content__view__field__value">Colombo</div>
+    <div class="article__content__view__field__value">Collinton</div>
     <div class="article__content__view__field__label">Date Posted</div>
     <div class="article__content__view__field__value">17-Dec-2026</div>
     <p>Build chips.</p></article>"""
     async with fake_site(lambda *a, **k: reply(html)) as http:
         posting = await avature.fetcher.fetch_posting(BOARD, URL, "12", http)
-    assert posting.location == "Colombo, Sri Lanka"
+    assert posting.location == "Collinton, Sri Lanka"
     assert posting.posted_at.isoformat() == "2026-12-17T00:00:00+00:00"
 
 

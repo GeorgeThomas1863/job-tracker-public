@@ -15,19 +15,14 @@ const CONFIRMED: Profile = {
 
 interface Setup {
   profile?: Profile;
-  isVerified?: boolean;
   replies?: FakeReply[];
 }
 
 const RESUME_LINE = 'Fill in from a resume (optional)';
 
-async function openProfile({
-  profile = EMPTY_PROFILE,
-  isVerified = true,
-  replies = [],
-}: Setup = {}) {
+async function openProfile({ profile = EMPTY_PROFILE, replies = [] }: Setup = {}) {
   const fetch = fakeApi([
-    { path: '/api/auth/me', body: { ...USER, is_verified: isVerified } },
+    { path: '/api/auth/me', body: USER },
     { path: '/api/profile', body: profile },
     { path: '/api/presets', body: [] },
     ...replies,
@@ -100,19 +95,6 @@ test('a profile that cannot be loaded says why', async () => {
   ]);
   renderApp(<ProfilePage />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Service unavailable');
-});
-
-test('an unverified user can save but is told to verify before using a resume', async () => {
-  const { user } = await openProfile({
-    isVerified: false,
-    replies: [{ path: '/api/profile', method: 'PUT', body: CONFIRMED }],
-  });
-  await openResume(user);
-  expect(screen.getByText(/Verify your email first/)).toBeVisible();
-  expect(screen.getByLabelText('Or paste resume text')).toBeDisabled();
-  await user.type(screen.getByLabelText('Target titles'), 'Electrician');
-  await user.click(screen.getByRole('button', { name: 'Confirm profile' }));
-  expect(await screen.findByText(/Matching starts after you verify your email/)).toBeVisible();
 });
 
 test('a resume draft fills empty fields, keeps typed ones and lists what it filled', async () => {

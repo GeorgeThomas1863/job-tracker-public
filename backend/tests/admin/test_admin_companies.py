@@ -3,17 +3,20 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from builders import add_company, save
 from sqlalchemy import func, select
 
 from app.admin.company_import import import_companies
 from app.admin.routes import router
 from app.db import engine, session_factory
-from app.models import Company
+from app.models import Company, Preset, ZipCode
 from app.scrapers.base import BoardListing, ListedJob
 
 ADMIN_ROUTES = []
 for route in router.routes:
-    path = route.path.replace("{company_id}", "1").replace("{run_id}", "1")
+    path = (
+        route.path.replace("{company_id}", "1").replace("{run_id}", "1").replace("{preset_id}", "1")
+    )
     for method in route.methods:
         ADMIN_ROUTES.append((method, f"/api{path}"))
 
@@ -140,3 +143,80 @@ async def test_importing_a_company_file_twice_keeps_one_copy_and_no_notes(tmp_pa
 )
 async def test_unstorable_admin_requests_are_refused(admin, method, path, body) -> None:
     assert (await admin.request(method, path, json=body)).status_code == 422
+
+
+async def test_an_admin_puts_a_company_on_presets(admin) -> None:
+    cti = await save(Preset(name="CTI", target_titles=["Analyst"]))
+    body = {"name": "Acme", "platform": "lever", "board_id": "acme", "preset_ids": [cti.id]}
+    created = (await admin.post("/api/admin/companies", json=body)).json()
+    assert created["preset_ids"] == [cti.id]
+    await admin.post("/api/admin/companies", json={**body, "board_id": "b", "preset_ids": []})
+    listed = await admin.get("/api/admin/companies", params={"preset_id": cti.id})
+    assert [item["id"] for item in listed.json()["items"]] == [created["id"]]
+
+    path = f"/api/admin/companies/{created['id']}"
+    assert (await admin.patch(path, json={"name": "New"})).json()["preset_ids"] == [cti.id]
+    assert (await admin.patch(path, json={"preset_ids": [999]})).status_code == 404
+    assert (await admin.patch(path, json={"preset_ids": []})).json()["preset_ids"] == []
+
+
+async def test_every_company_matching_the_filters_joins_or_leaves_a_preset(admin) -> None:
+    cti = await save(Preset(name="CTI", target_titles=["Analyst"]))
+    for name in ("Acme East", "Acme West", "Other"):
+        await add_company(name=name)
+    path = f"/api/admin/presets/{cti.id}/companies"
+
+    async def names(on_preset: bool) -> list[str]:
+        params = {"preset_id": cti.id, "on_preset": on_preset}
+        page = (await admin.get("/api/admin/companies", params=params)).json()
+        return [item["name"] for item in page["items"]]
+
+    added = {"search": "acme", "on_preset": True}
+    for _ in range(2):
+        assert (await admin.post(path, json=added)).status_code == 204
+    assert (await names(True), await names(False)) == (["Acme East", "Acme West"], ["Other"])
+    assert (await admin.get("/api/presets")).json()[0]["company_count"] == 2
+
+    removed = {"search": "west", "on_preset": False}
+    assert (await admin.post(path, json=removed)).status_code == 204
+    assert await names(True) == ["Acme East"]
+    assert (await admin.post("/api/admin/presets/999/companies", json=added)).status_code == 404
+
+
+async def test_company_home_zip_can_be_created_changed_and_cleared(admin):
+    for code in ("00011", "00012"):
+        await save(ZipCode(code=code, latitude=10, longitude=-40))
+    fields = {"name": "Local", "platform": "greenhouse", "board_id": "local", "home_zip": "00011"}
+    created = await admin.post("/api/admin/companies", json=fields)
+    assert created.status_code == 201
+    assert created.json()["home_zip"] == "00011"
+    path = f"/api/admin/companies/{created.json()['id']}"
+    assert (await admin.patch(path, json={"home_zip": "00012"})).json()["home_zip"] == "00012"
+    listed = (await admin.get("/api/admin/companies")).json()["items"]
+    assert listed[0]["home_zip"] == "00012"
+    assert (await admin.patch(path, json={"name": "New"})).json()["home_zip"] == "00012"
+    rejected = await admin.patch(path, json={"home_zip": "99999"})
+    assert rejected.status_code == 422
+    assert rejected.json()["detail"] == "No US zip code 99999"
+    assert (await admin.get("/api/admin/companies")).json()["items"][0]["home_zip"] == "00012"
+    assert (await admin.patch(path, json={"home_zip": None})).json()["home_zip"] is None
+    rejected = await admin.post(
+        "/api/admin/companies", json={**fields, "board_id": "other", "home_zip": "99999"}
+    )
+    assert rejected.status_code == 422
+    assert rejected.json()["detail"] == "No US zip code 99999"
+
+
+@pytest.mark.parametrize("other_changes", [{}, {"preset_ids": []}])
+async def test_moving_a_company_with_a_home_zip_onto_a_taken_board_is_refused(
+    admin, other_changes: dict
+):
+    await save(ZipCode(code="00011", latitude=10, longitude=-40))
+    taken = {"name": "Taken", "platform": "greenhouse", "board_id": "taken"}
+    await admin.post("/api/admin/companies", json=taken)
+    local = {**taken, "name": "Local", "board_id": "local", "home_zip": "00011"}
+    company_id = (await admin.post("/api/admin/companies", json=local)).json()["id"]
+    moved = await admin.patch(
+        f"/api/admin/companies/{company_id}", json={"board_id": "taken", **other_changes}
+    )
+    assert moved.status_code == 409

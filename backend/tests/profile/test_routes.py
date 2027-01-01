@@ -56,19 +56,6 @@ async def test_only_the_first_confirmation_starts_matching(
     assert (await db_session.get(Profile, user.id)).version == 3
 
 
-async def test_an_unverified_user_can_save_but_nothing_runs(
-    api_client, make_user, login_as, queue
-) -> None:
-    await login_as(await make_user(verified=False))
-
-    saved = await api_client.put("/api/profile", json={"title_keywords": ["Accounting"]})
-
-    assert saved.status_code == 200
-    queue.assert_not_awaited()
-    assert (await api_client.post("/api/profile/draft", data={"text": "x"})).status_code == 403
-    assert (await api_client.post("/api/profile/rescore")).status_code == 403
-
-
 async def test_lists_are_trimmed_and_repeats_dropped(api_client, user, queue) -> None:
     payload = {"target_titles": [" Nurse ", "nurse", ""], "skills": [" Care ", "CARE", " "]}
 

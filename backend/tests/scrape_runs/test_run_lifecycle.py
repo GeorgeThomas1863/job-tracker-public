@@ -2,13 +2,13 @@ import asyncio
 from collections.abc import Callable
 
 import pytest
-from builders import add_profile
+from builders import add_profile, save
 from sqlalchemy import select, text
 
 from app.admin.runs import stop_run
 from app.db import session_factory
 from app.enums import BoardStatus, Platform, RunStatus, RunTrigger
-from app.models import ScrapeRun, ScrapeRunBoard
+from app.models import Preset, PresetCompany, ScrapeRun, ScrapeRunBoard
 from app.models.base import utc_now
 from app.scrapers import runner
 
@@ -45,14 +45,12 @@ async def test_one_broken_company_does_not_stop_the_run(
     assert boards["Working"]["jobs_new"] == 1
 
 
-async def test_matching_is_queued_for_verified_users_with_a_confirmed_profile(
+async def test_matching_is_queued_for_users_with_a_confirmed_profile(
     fetcher, make_user: Callable, make_company: Callable, make_listing: Callable, scrape: Callable
 ) -> None:
     ready = await make_user()
-    unverified = await make_user(verified=False)
     unconfirmed = await make_user()
     await add_profile(ready.id)
-    await add_profile(unverified.id)
     await add_profile(unconfirmed.id, confirmed=False)
     await make_company("acme")
     fetcher.listings["acme"] = make_listing("1")
@@ -167,3 +165,28 @@ async def test_a_board_waiting_on_a_busy_platform_holds_up_no_other_platform(
     fetcher.listings["other"] = list_other_platform
     run = await scrape()
     assert (run.status, run.boards_failed, max(most_busy)) == (RunStatus.finished, 0, 1)
+
+
+async def test_a_run_for_a_preset_scrapes_only_its_companies(
+    fetcher, make_company: Callable, make_listing: Callable, scrape: Callable
+) -> None:
+    cti = await save(Preset(name="CTI", target_titles=["Analyst"]))
+    listed = await make_company("listed")
+    await make_company("other")
+    await save(PresetCompany(preset_id=cti.id, company_id=listed.id))
+    fetcher.listings["listed"] = make_listing("1")
+    run = await scrape(cti.id)
+    assert fetcher.listed == ["listed"]
+    assert (run.status, run.boards_total) == (RunStatus.finished, 1)
+    assert run.preset_id == cti.id
+
+
+async def test_a_run_for_a_preset_without_a_list_is_recorded_as_covering_every_company(
+    fetcher, make_company: Callable, make_listing: Callable, scrape: Callable
+) -> None:
+    cti = await save(Preset(name="CTI", target_titles=["Analyst"]))
+    for board_id in ("first", "second"):
+        await make_company(board_id)
+        fetcher.listings[board_id] = make_listing(board_id)
+    run = await scrape(cti.id)
+    assert (run.boards_done, run.preset_id) == (2, None)

@@ -11,7 +11,7 @@
       "requisitionLocations": [
         {
           "address": {
-            "cityName": "Cedar Rapids",
+            "cityName": "Sample Rapids",
             "countrySubdivisionLevel1": { "codeValue": "IA" },
             "country": { "codeValue": "USA", "longName": "United States" }
           }
@@ -25,14 +25,14 @@
       "requisitionLocations": [
         {
           "address": {
-            "cityName": "Washington D.C.",
+            "cityName": "Sample D.C.",
             "countrySubdivisionLevel1": { "codeValue": "DC" },
             "country": { "codeValue": "", "longName": "" }
           }
         },
         {
           "address": {
-            "cityName": "Humphreys",
+            "cityName": "Hotelton",
             "country": { "codeValue": "KOR", "longName": "Korea" }
           }
         }

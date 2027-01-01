@@ -7,6 +7,7 @@ export function JobHeading({ job }: { job: JobDetail }) {
       <p>
         {job.company_name}
         {job.location && ` · ${job.location}`}
+        {job.distance_miles !== null && ` · ${job.distance_miles} mi`}
         {job.is_closed && <span className={styles.closed}>Closed</span>}
       </p>
       <p>

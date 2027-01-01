@@ -1,52 +1,52 @@
 import { PLATFORM_LABELS } from '../../api/labels';
-import type { Company } from '../../api/types';
-import { Button } from '../../components/Button';
-import { FormError } from '../../components/FormError';
+import type { Company, Preset } from '../../api/types';
+import { CompanyActions } from './CompanyActions';
 import { COMPANY_COLUMNS } from './companyColumns';
-import { CompanyTestResult } from './CompanyTestResult';
 import { LastResult } from './LastResult';
-import { useSetCompanyActive, useTestCompany } from './useCompanies';
+import { PresetMembershipAction } from './PresetMembershipAction';
+import type { PresetView } from './presetView';
 import styles from './admin.module.css';
 
-export function CompanyRow({
-  company,
-  onEdit,
-}: {
+export interface CompanyRowProps {
   company: Company;
+  presets: readonly Preset[];
+  view: PresetView | undefined;
   onEdit: (company: Company) => void;
-}) {
-  const toggle = useSetCompanyActive(company.id);
-  const test = useTestCompany(company.id);
+}
+
+export function CompanyRow({ company, presets, view, onEdit }: CompanyRowProps) {
   return (
     <tr>
       <td data-label={COMPANY_COLUMNS.name}>{company.name}</td>
       <td data-label={COMPANY_COLUMNS.platform}>{PLATFORM_LABELS[company.platform]}</td>
       <td data-label={COMPANY_COLUMNS.boardId}>{company.board_id}</td>
       <td data-label={COMPANY_COLUMNS.active}>{company.is_active ? 'On' : 'Off'}</td>
+      <td data-label={COMPANY_COLUMNS.presets}>
+        <PresetTags company={company} presets={presets} />
+      </td>
       <td data-label={COMPANY_COLUMNS.lastResult}>
         <LastResult result={company.last_run} />
       </td>
       <td data-label={COMPANY_COLUMNS.actions}>
-        <div className={styles.actions}>
-          <Button variant="secondary" onClick={() => onEdit(company)}>
-            Edit
-          </Button>
-          <Button
-            variant="secondary"
-            busy={toggle.isPending}
-            onClick={() => toggle.mutate({ is_active: !company.is_active })}
-          >
-            {company.is_active ? 'Turn off' : 'Turn on'}
-          </Button>
-          <Button variant="secondary" busy={test.isPending} onClick={() => test.mutate()}>
-            Test
-          </Button>
-        </div>
-        <FormError error={toggle.error} />
-        <FormError error={test.error} />
-        {test.isPending && <p role="status">Testing…</p>}
-        {test.data && <CompanyTestResult result={test.data} />}
+        {view ? (
+          <PresetMembershipAction company={company} view={view} />
+        ) : (
+          <CompanyActions company={company} onEdit={onEdit} />
+        )}
       </td>
     </tr>
   );
+}
+
+function PresetTags({ company, presets }: { company: Company; presets: readonly Preset[] }) {
+  const tags = [];
+  for (const preset of presets) {
+    if (!company.preset_ids.includes(preset.id)) continue;
+    tags.push(
+      <span key={preset.id} className={styles.tag}>
+        {preset.name}
+      </span>,
+    );
+  }
+  return tags.length ? <div className={styles.tags}>{tags}</div> : 'None';
 }

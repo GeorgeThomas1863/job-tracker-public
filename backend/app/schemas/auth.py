@@ -13,7 +13,6 @@ class User(Schema):
     id: UUID
     email: EmailStr
     username: str
-    is_verified: bool
     is_admin: bool
     has_confirmed_profile: bool
 
@@ -22,10 +21,6 @@ class SignupRequest(Schema):
     email: EmailStr
     username: Username
     password: Password
-
-
-class TokenRequest(Schema):
-    token: str
 
 
 class LoginRequest(Schema):
@@ -37,7 +32,8 @@ class ForgotPasswordRequest(Schema):
     email: EmailStr
 
 
-class ResetPasswordRequest(TokenRequest):
+class ResetPasswordRequest(Schema):
+    token: str
     password: Password
 
 

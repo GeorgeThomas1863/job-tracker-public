@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.presets import Preset
-from app.schemas.profile import ProfileUpdate
+from app.schemas.profile import DistanceFields, ProfileUpdate
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 STARTER_FILE = Path(__file__).resolve().parent / "starter_presets.json"
 
 
-class StarterPreset(ProfileUpdate):
+class StarterPreset(ProfileUpdate, DistanceFields):
     # A misspelled field name in the file stops init-db instead of being ignored.
     model_config = ConfigDict(extra="forbid")
 

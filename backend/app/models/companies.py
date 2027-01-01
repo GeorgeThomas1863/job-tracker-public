@@ -1,8 +1,9 @@
 from sqlalchemy import Boolean, Index, Integer, Text, UniqueConstraint, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.enums import Platform
 from app.models.base import Base, EnumText, enum_check
+from app.models.presets import Preset
 
 
 class Company(Base):
@@ -13,9 +14,13 @@ class Company(Base):
     platform: Mapped[Platform] = mapped_column(EnumText(Platform))
     board_id: Mapped[str] = mapped_column(Text)
     host: Mapped[str | None] = mapped_column(Text)
+    home_zip: Mapped[str | None] = mapped_column(Text)
     careers_url: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true", index=True
+    )
+    presets: Mapped[list[Preset]] = relationship(
+        secondary="preset_companies", order_by=Preset.name, lazy="selectin"
     )
 
     __table_args__ = (

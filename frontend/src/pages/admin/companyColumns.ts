@@ -3,6 +3,7 @@ export const COMPANY_COLUMNS = {
   platform: 'Platform',
   boardId: 'Board ID',
   active: 'Active',
+  presets: 'Presets',
   lastResult: 'Last result',
   actions: 'Actions',
 };

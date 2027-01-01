@@ -125,7 +125,13 @@ async def test_only_us_unknown_and_remote_jobs_are_saved(
 ) -> None:
     await make_company("acme")
     listing = make_listing("us", "unknown", "remote abroad", "both", "abroad")
-    places = ("Austin, TX", None, "Remote - Germany", "New York, NY; London, UK", "Berlin, Germany")
+    places = (
+        "Alphaton, TX",
+        None,
+        "Remote - Germany",
+        "Novemberton, NY; Limaton, UK",
+        "Betaburg, Germany",
+    )
     for job, place in zip(listing.jobs, places, strict=True):
         job.location = place
     fetcher.listings["acme"] = listing
@@ -138,7 +144,7 @@ async def test_a_board_with_only_jobs_abroad_saves_nothing(
     fetcher, make_company: Callable, make_listing: Callable, scrape: Callable
 ) -> None:
     await make_company("acme")
-    fetcher.listings["acme"] = make_listing("1", location="Berlin, Germany")
+    fetcher.listings["acme"] = make_listing("1", location="Betaburg, Germany")
     run = await scrape()
     assert (run.boards_failed, run.jobs_new, await read_jobs()) == (0, 0, {})
 
@@ -147,9 +153,9 @@ async def test_a_saved_job_that_moves_abroad_gets_its_new_country(
     fetcher, make_company: Callable, make_listing: Callable, scrape: Callable
 ) -> None:
     await make_company("acme")
-    fetcher.listings["acme"] = make_listing("1", location="Austin, TX")
+    fetcher.listings["acme"] = make_listing("1", location="Alphaton, TX")
     await scrape()
-    fetcher.listings["acme"] = make_listing("1", location="Berlin, Germany")
+    fetcher.listings["acme"] = make_listing("1", location="Betaburg, Germany")
     run = await scrape()
     assert (await read_jobs())["1"].country_codes == ["DE"]
     assert run.jobs_new == 0
@@ -202,8 +208,8 @@ async def test_nul_characters_do_not_stop_a_job_from_being_saved(
 ) -> None:
     await make_company("acme")
     fetcher.listings["acme"] = make_listing(
-        "1", title="Co\x00ok", location="Aus\x00tin", description="<p>Me\x00als</p>"
+        "1", title="Co\x00ok", location="Alpha\x00ton", description="<p>Me\x00als</p>"
     )
     await scrape()
     job = (await read_jobs())["1"]
-    assert (job.title, job.location, job.description) == ("Cook", "Austin", "Meals")
+    assert (job.title, job.location, job.description) == ("Cook", "Alphaton", "Meals")

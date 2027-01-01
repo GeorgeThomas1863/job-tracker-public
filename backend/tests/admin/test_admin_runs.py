@@ -1,10 +1,11 @@
 import asyncio
 
+from builders import save
 from sqlalchemy import text
 
 from app.db import session_factory
 from app.enums import RunStatus, RunTrigger
-from app.models import ScrapeRun
+from app.models import Preset, ScrapeRun
 
 
 async def test_a_second_active_run_is_refused(admin) -> None:
@@ -52,3 +53,10 @@ async def test_stopping_a_finished_run_leaves_it_finished(admin) -> None:
         await session.commit()
     stopped = await admin.post(f"/api/admin/runs/{run.id}/stop")
     assert stopped.json()["status"] == RunStatus.finished
+
+
+async def test_a_run_can_cover_one_preset(admin) -> None:
+    cti = await save(Preset(name="CTI", target_titles=["Analyst"]))
+    assert (await admin.post("/api/admin/runs", json={"preset_id": 999})).status_code == 404
+    started = await admin.post("/api/admin/runs", json={"preset_id": cti.id})
+    assert (started.status_code, started.json()["preset_id"]) == (201, cti.id)
