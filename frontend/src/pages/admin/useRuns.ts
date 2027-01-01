@@ -7,12 +7,14 @@ const RUNS_PATH = '/admin/runs';
 const RUNS_KEY = 'runs';
 const RUN_KEY = 'run';
 
-export function useRuns(page: number) {
+// A watched list keeps refreshing, so a run that someone else starts shows up.
+export function useRuns(page: number, { isWatched = false } = {}) {
   return useQuery({
     queryKey: [RUNS_KEY, page],
     queryFn: ({ signal }) => request<RunPage>(RUNS_PATH, { query: { page }, signal }),
     placeholderData: keepPreviousData,
-    refetchInterval: (query) => (findActiveRun(query.state.data?.items) ? RUN_REFRESH_MS : false),
+    refetchInterval: (query) =>
+      isWatched || findActiveRun(query.state.data?.items) ? RUN_REFRESH_MS : false,
   });
 }
 

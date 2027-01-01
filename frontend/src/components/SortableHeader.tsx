@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { SortDirection } from '../api/types';
 import styles from './SortableHeader.module.css';
 
@@ -7,6 +8,7 @@ interface SortableHeaderProps<T extends string> {
   sort: T;
   direction: SortDirection;
   onSort: (field: T, direction: SortDirection) => void;
+  children?: ReactNode;
 }
 
 export function SortableHeader<T extends string>({
@@ -15,6 +17,7 @@ export function SortableHeader<T extends string>({
   sort,
   direction,
   onSort,
+  children,
 }: SortableHeaderProps<T>) {
   const active = sort === field;
   const nextDirection = active && direction === 'asc' ? 'desc' : 'asc';
@@ -26,8 +29,9 @@ export function SortableHeader<T extends string>({
     >
       <button type="button" onClick={() => onSort(field, nextDirection)}>
         {label}
-        <span aria-hidden="true">{active ? (direction === 'asc' ? ' ↑' : ' ↓') : ' ↕'}</span>
+        <span aria-hidden="true">{active ? (direction === 'asc' ? ' ▲' : ' ▼') : ' ⇅'}</span>
       </button>
+      {children}
     </th>
   );
 }

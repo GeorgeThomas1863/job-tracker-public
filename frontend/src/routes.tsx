@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from './components/AppLayout';
 import { RequireLoggedIn } from './session/RequireLoggedIn';
 import { RequireLoggedOut } from './session/RequireLoggedOut';
-import { RequireConfirmedProfile } from './session/RequireConfirmedProfile';
 import { RequireAdmin } from './session/RequireAdmin';
 import { LogoutPage } from './session/LogoutPage';
 import { useClearCacheOnUserChange } from './session/useClearCacheOnUserChange';
@@ -10,8 +9,8 @@ import SignupPage from './pages/auth/SignupPage';
 import LoginPage from './pages/auth/LoginPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
-import ProfilePage from './pages/profile/ProfilePage';
 import AccountPage from './pages/account/AccountPage';
+import { PROFILE_URL } from './pages/profile/useProfileDialog';
 import JobsPage from './pages/jobs/JobsPage';
 import ApplicationsPage from './pages/jobs/ApplicationsPage';
 import CompaniesPage from './pages/admin/CompaniesPage';
@@ -30,15 +29,14 @@ export function AppRoutes() {
       </Route>
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/" element={<Navigate to="/jobs" replace />} />
+      {/* The profile used to be a page, so old links still point here. */}
+      <Route path="/profile" element={<Navigate to={PROFILE_URL} replace />} />
       <Route element={<RequireLoggedIn />}>
         <Route path="/logout" element={<LogoutPage />} />
         <Route element={<AppLayout />}>
-          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/account" element={<AccountPage />} />
-          <Route element={<RequireConfirmedProfile />}>
-            <Route path="/jobs" element={<JobsPage />} />
-            <Route path="/applications" element={<ApplicationsPage />} />
-          </Route>
+          <Route path="/jobs" element={<JobsPage />} />
+          <Route path="/applications" element={<ApplicationsPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="/admin/companies" element={<CompaniesPage />} />
             <Route path="/admin/runs" element={<RunsPage />} />

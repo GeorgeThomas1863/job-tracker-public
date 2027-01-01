@@ -13,6 +13,7 @@ import type {
   ProfileFields,
   RescoreResponse,
 } from '../../api/types';
+import { refreshJobs } from '../jobs/useJobs';
 import { CURRENT_USER_QUERY_KEY } from '../../session/useCurrentUser';
 import { toProfileFields, type ProfileValues } from './profileValues';
 
@@ -47,34 +48,27 @@ interface PresetEdit {
 }
 
 // With a preset edit this changes the shared preset. Without one it saves the user's own profile.
-export function useSaveProfile(
-  userId: string,
-  edit: PresetEdit | null,
-  onSaved?: (saved: Profile) => void,
-) {
+export function useSaveProfile(userId: string, edit: PresetEdit | null) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: CHANGE_PROFILE_KEY,
     mutationFn: (values: ProfileValues) => saveProfile(values, edit),
     onSuccess(saved) {
       queryClient.setQueryData(profileKey(userId), saved);
-      onSaved?.(saved);
       return queryClient.invalidateQueries({ queryKey: CURRENT_USER_QUERY_KEY });
     },
   });
 }
 
-export function useChoosePreset(userId: string, onChosen?: () => void) {
+export function useChoosePreset(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: CHANGE_PROFILE_KEY,
     mutationFn: (presetId: number) =>
       request<Profile>('/profile/preset', { method: 'PUT', body: { preset_id: presetId } }),
-    async onSuccess(saved) {
-      // The job list turns away a user whose cached account still has no confirmed profile.
-      await queryClient.invalidateQueries({ queryKey: CURRENT_USER_QUERY_KEY });
-      onChosen?.();
+    onSuccess(saved) {
       queryClient.setQueryData(profileKey(userId), saved);
+      return queryClient.invalidateQueries({ queryKey: CURRENT_USER_QUERY_KEY });
     },
   });
 }
@@ -100,15 +94,20 @@ export function useDeleteResume(userId: string) {
 }
 
 export function useRescore() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => request<RescoreResponse>('/profile/rescore', { method: 'POST' }),
+    onSuccess: () => refreshJobs(queryClient),
   });
 }
 
-async function saveProfile(values: ProfileValues, edit: PresetEdit | null): Promise<Profile> {
+export function requireTitle(values: ProfileValues) {
   if (!values.target_titles.length && !values.title_keywords.length) {
     throw new Error('Add at least one target title or title keyword.');
   }
+}
+
+async function saveProfile(values: ProfileValues, edit: PresetEdit | null): Promise<Profile> {
   const fields = toProfileFields(values);
   if (!edit) return request<Profile>('/profile', { method: 'PUT', body: fields });
   return request<Profile>(`/presets/${edit.presetId}`, {

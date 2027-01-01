@@ -271,6 +271,17 @@ async def test_summary_reports_matching_while_a_task_is_waiting_or_running(
         assert await is_matching() is (state != "succeeded")
 
 
+async def test_the_list_carries_what_the_table_shows_of_each_job(
+    api_client, make_user, login_as, add_job
+):
+    user = await make_user()
+    await login_as(user)
+    await add_job(user, notes="Call Friday")
+    [item] = (await api_client.get("/api/jobs")).json()["items"]
+    assert (item["notes"], item["url"]) == ("Call Friday", "https://example.com/job")
+    assert item["category_points"] is None
+
+
 async def test_applying_uses_the_users_own_date(api_client, make_user, login_as, add_job):
     user = await make_user()
     await login_as(user)

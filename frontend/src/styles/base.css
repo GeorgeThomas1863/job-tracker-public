@@ -59,6 +59,13 @@ table {
   border-collapse: separate;
   border-spacing: 0;
   font-size: var(--text-sm);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 1px 4px rgb(0 0 0 / 8%),
+    0 0 0 1px var(--border-soft);
+  /* clip, not hidden: hidden would stop the headings from sticking. */
+  overflow: clip;
 }
 th,
 td {
@@ -71,14 +78,25 @@ td {
 }
 th {
   position: sticky;
-  top: 0;
+  top: var(--navbar-height);
   z-index: 1;
+  font-size: 0.6875rem;
   font-weight: 600;
-  background: var(--surface);
-  border-bottom-color: var(--border);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--on-navbar);
+  background: var(--table-head);
+  border-bottom: 0;
 }
 tbody tr:hover {
   background: var(--accent-soft);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 fieldset {
   display: grid;

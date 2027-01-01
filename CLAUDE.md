@@ -51,6 +51,10 @@ Stop it when done, with the same script and `stop`. If it was already running be
 - A user's distance is never copied from a preset edit.
 - A preset's search values are copied into the profile of every user on it (`backend/app/presets/service.py`), because matching reads only `profiles`. Change a preset through `edit_preset`, never by updating the table alone.
 - A preset with no rows in `preset_companies` covers every company (`backend/app/presets/companies.py`). Search and scrape runs use `covers_company`. The job list calls `find_limiting_preset` first, because one combined condition makes it scan every job.
+- The dashboard copies job-finder's look: colors in `frontend/src/styles/tokens.css`, row colors in `pages/jobs/jobs.module.css`. There is no dark theme.
+- The profile popup (`pages/profile/ProfileDialog.tsx`) and Run Stats (`pages/runStats/`) open from the address, `?profile=open` and `?stats=open` (`hooks/useUrlFlag.ts`). Signup and login send a user without a confirmed profile to `/jobs?profile=open`.
+- The popup saves the distance before the profile or preset, because a preset can be refused without a zip code.
+- Run Stats counts come from `backend/app/matching/progress.py`: jobs whose `user_jobs.matched_at` is not before the start of the user's row in `match_runs`. Each job is graded right after it passes the filter, so grading has no total of its own.
 - After adding a database migration, `python -m app.cli init-db` must be run again. It keeps existing data.
 
 ## Project rules

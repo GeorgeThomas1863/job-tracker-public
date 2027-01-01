@@ -75,7 +75,7 @@ The backend command starts the API and the worker, which does the scraping and s
 
 ## Presets
 
-A preset is a ready-made profile. A new user can pick one and skip the profile form. Presets are shared: anyone can edit one on the Profile page, and the edit applies to everyone who uses it.
+A preset is a ready-made profile. A new user can pick one in the job profile popup and answer nothing else. Presets are shared: anyone on a preset can edit it in the popup (Edit My Profile), and the edit applies to everyone who uses it.
 
 To add a preset, add an entry to `backend/app/presets/starter_presets.json`, then run `init-db` again. The entry needs a `name` and at least one of `target_titles` or `title_keywords`. `init-db` only adds presets the database lacks, so it never undoes edits made in the app.
 
@@ -89,9 +89,9 @@ The daily scrape covers every company. On the Runs page an admin can start a run
 
 ## Distance
 
-Above the job list or on Profile, enter a known five-digit US zip code and a whole number of miles from 1 to 500, then press the distance control's Save button. Miles start at 30 and remote jobs are included by default. Clear the zip code to remove the filter. Distance is a straight line; jobs with a saved status stay visible. Remote jobs only makes the distance filter inactive. With remote jobs turned off, a remote job still passes if it names a nearby town.
+Above the job list or in the job profile popup, enter a known five-digit US zip code and a whole number of miles from 1 to 500, then save. Miles start at 30 and remote jobs are included by default. Clear the zip code to remove the filter. Distance is a straight line; jobs with a saved status stay visible. Remote jobs only makes the distance filter inactive. With remote jobs turned off, a remote job still passes if it names a nearby town.
 
-Distance belongs to each user. Presets can supply starting values only when the user has no zip code; a preset with miles but no zip code requires the user to save a zip code first. Editing a preset never changes a user's distance.
+Distance belongs to each user. Presets can supply starting values only when the user has no zip code; a preset with miles but no zip code requires a zip code from the user. Editing a preset never changes a user's distance.
 
 Admins can set a company's home zip code on Companies. Jobs with unknown places use it when available; otherwise those jobs are skipped. A vague listing can have its page read first to find a place.
 

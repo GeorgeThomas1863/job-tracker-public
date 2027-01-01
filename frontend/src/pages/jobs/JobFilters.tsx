@@ -1,30 +1,35 @@
 import { ACTIVE_STATUSES, JOB_STATUSES, MAX_SCORE, type JobQuery } from '../../api/types';
+import { Button } from '../../components/Button';
 import { Checkbox } from '../../components/Checkbox';
 import { SelectField } from '../../components/SelectField';
 import { DelayedField } from '../../components/DelayedField';
 import { makeStatusOptions } from './jobDisplay';
 import { POSTED_WITHIN_DAYS, type JobFilterValues, type JobView } from './useJobUrl';
-import styles from './jobs.module.css';
+import styles from './controls.module.css';
 
 interface JobFiltersProps {
   view: JobView;
   query: JobQuery;
   onChange: (changes: JobFilterValues) => void;
+  onClear: () => void;
 }
 
-export function JobFilters({ view, query, onChange }: JobFiltersProps) {
+export function JobFilters({ view, query, onChange, onClear }: JobFiltersProps) {
   const applications = view === 'applications';
   return (
     <div role="search" className={styles.filters}>
       <DelayedField
         label="Search title or company"
+        className={`${styles.bare} ${styles.search}`}
+        placeholder="Company or title…"
         type="search"
         value={query.search ?? ''}
         onCommit={(search) => onChange({ search })}
       />
       <SelectField
         label="Status"
-        options={makeStatusOptions(applications ? ACTIVE_STATUSES : JOB_STATUSES, 'Any')}
+        className={styles.bare}
+        options={makeStatusOptions(applications ? ACTIVE_STATUSES : JOB_STATUSES, 'All statuses')}
         value={query.status ?? ''}
         onChange={(event) =>
           onChange({ status: JOB_STATUSES.find((status) => status === event.target.value) })
@@ -33,6 +38,7 @@ export function JobFilters({ view, query, onChange }: JobFiltersProps) {
       {!applications && (
         <DelayedField
           label="Minimum score"
+          className={styles.inline}
           type="number"
           min={0}
           max={MAX_SCORE}
@@ -42,6 +48,7 @@ export function JobFilters({ view, query, onChange }: JobFiltersProps) {
       )}
       <SelectField
         label="Posted"
+        className={styles.bare}
         options={makePostedOptions()}
         value={String(query.posted_within_days ?? '')}
         onChange={(event) =>
@@ -65,6 +72,9 @@ export function JobFilters({ view, query, onChange }: JobFiltersProps) {
         checked={query.show_hidden ?? false}
         onChange={(event) => onChange({ show_hidden: event.target.checked })}
       />
+      <Button variant="secondary" onClick={onClear}>
+        Clear
+      </Button>
     </div>
   );
 }

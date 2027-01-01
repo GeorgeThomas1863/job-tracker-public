@@ -7,6 +7,7 @@ from app.db import session_factory
 from app.failures import describe_failure
 from app.limits import MAX_JOBS_AT_ONCE
 from app.matching.grade import grade_job
+from app.matching.progress import finish_match_run, start_match_run
 from app.matching.quick_check import quick_check
 from app.matching.records import (
     QueuedMatch,
@@ -32,7 +33,11 @@ logger = logging.getLogger(__name__)
 
 async def match_user(user_id: UUID) -> None:
     job_ids = await _queue_matches(user_id)
+    if not job_ids:
+        return
+    await start_match_run(user_id)
     await _match_all(user_id, job_ids)
+    await finish_match_run(user_id)
 
 
 async def _queue_matches(user_id: UUID) -> list[int]:

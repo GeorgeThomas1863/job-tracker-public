@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { logIn, signUp } from './support/accounts';
 import { ORIGIN_HEADERS } from './support/env';
-import { expectTotal, jobRow, jobRows } from './support/pages';
+import { expectTotal, jobRow, jobRows, openProfile, saveProfile } from './support/pages';
 import { expect, test } from './support/test';
 
 test('distance filters jobs, preserves statuses and survives reloads (AC-16 to AC-20)', async ({
@@ -29,10 +29,10 @@ test('distance filters jobs, preserves statuses and survives reloads (AC-16 to A
     await page.reload();
     await expect(distance.getByLabel('Zip code')).toHaveValue('00011');
     await expect(distance.getByLabel('Miles', { exact: true })).toHaveValue('25');
-    await page.goto('/profile');
-    await expect(distance.getByLabel('Zip code')).toHaveValue('00011');
-    await expect(distance.getByLabel('Miles', { exact: true })).toHaveValue('25');
-    await expect(distance.getByLabel('Include remote jobs')).toBeChecked();
+    const popup = await openProfile(page);
+    await expect(popup.getByLabel('Zip code')).toHaveValue('00011');
+    await expect(popup.getByLabel('Miles', { exact: true })).toHaveValue('25');
+    await expect(popup.getByLabel('Include remote jobs')).toBeChecked();
     await page.goto('/jobs');
 
     await distance.getByLabel('Include remote jobs').uncheck();
@@ -75,14 +75,12 @@ test('Nursing needs a zip code before a new user can choose it (AC-21)', async (
 }) => {
   expectedErrors.push(/status of 422 .*\/api\/profile\/preset$/);
   await signUp(page.request);
-  await page.goto('/profile');
-  await page.getByRole('button', { name: 'Use the Nursing preset' }).click();
-  await expect(page.getByText('Enter your zip code first.')).toBeVisible();
-  const distance = page.getByRole('form', { name: 'Distance', exact: true });
-  await distance.getByLabel('Zip code').fill('00011');
-  await saveDistance(distance);
-  await page.getByRole('button', { name: 'Use the Nursing preset' }).click();
-  await expect(page.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
+  const popup = await openProfile(page);
+  await popup.getByRole('radio', { name: /Nursing/ }).check();
+  await popup.getByRole('button', { name: 'Save and Find Jobs' }).click();
+  await expect(popup.getByText('Enter your zip code first.')).toBeVisible();
+  await popup.getByLabel('Zip code').fill('00011');
+  await saveProfile(popup);
 });
 
 async function saveDistance(form: Locator) {

@@ -13,12 +13,13 @@ type TagFieldName =
 export default function ProfileTagInput({
   field,
   hint,
+  isRequired = false,
   values,
   setField,
-}: SectionProps & { field: TagFieldName; hint?: string }) {
+}: SectionProps & { field: TagFieldName; hint?: string; isRequired?: boolean }) {
   return (
     <TagInput
-      label={FIELD_LABELS[field]}
+      label={isRequired ? `${FIELD_LABELS[field]} *` : FIELD_LABELS[field]}
       hint={hint}
       value={values[field]}
       onChange={(words) => setField(field, words)}

@@ -2,13 +2,24 @@
   text-align: left;
 }
 .header button {
-  color: var(--text);
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  white-space: nowrap;
   background: transparent;
   border: 0;
   padding: var(--space-2) 0;
-  font-weight: 600;
   cursor: pointer;
   text-align: inherit;
-  width: 100%;
   min-height: var(--control-height);
+}
+.header button span {
+  font-size: 0.625rem;
+  opacity: 0.5;
+}
+.header[aria-sort='ascending'] button span,
+.header[aria-sort='descending'] button span {
+  color: var(--navbar-active);
+  opacity: 1;
 }

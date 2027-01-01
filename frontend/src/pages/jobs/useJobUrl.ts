@@ -24,6 +24,17 @@ export type JobFilterValues = Pick<
 >;
 export const POSTED_WITHIN_DAYS: readonly number[] = [7, 30];
 
+const NO_FILTERS: Record<keyof JobFilterValues | 'page', undefined> = {
+  search: undefined,
+  status: undefined,
+  min_score: undefined,
+  remote_only: undefined,
+  posted_within_days: undefined,
+  show_closed: undefined,
+  show_hidden: undefined,
+  page: undefined,
+};
+
 type UrlChanges = Record<string, string | number | boolean | undefined>;
 
 export function useJobUrl(view: JobView) {
@@ -38,6 +49,7 @@ export function useJobUrl(view: JobView) {
     openJobId: readPositiveInteger(params.get('job')),
     setFilters: (changes: JobFilterValues) =>
       write({ ...changes, page: undefined }, 'search' in changes),
+    clearFilters: () => write(NO_FILTERS),
     setSort: (sort: JobSort, direction: SortDirection) =>
       write({ sort, direction, page: undefined }),
     setPage: (page: number) => write({ page }),

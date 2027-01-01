@@ -14,10 +14,17 @@ test('sends logged-out users to login', async () => {
   expect(await screen.findByRole('heading', { name: 'Log in' })).toBeVisible();
 });
 
-test('sends users without a confirmed profile to profile', async () => {
+test('a new user who logs in gets the profile popup over the dashboard', async () => {
   fakeApi([{ path: '/api/auth/me', body: { ...USER, has_confirmed_profile: false } }]);
-  renderApp(<AppRoutes />, { route: '/jobs' });
-  expect(await screen.findByRole('heading', { name: 'Profile' })).toBeVisible();
+  const { router } = renderApp(<AppRoutes />, { route: '/login' });
+  expect(await screen.findByRole('dialog', { name: 'Set up your job profile' })).toBeVisible();
+  expect(router.state.location.pathname).toBe('/jobs');
+});
+
+test('an old link to the profile page opens the popup', async () => {
+  fakeApi([{ path: '/api/auth/me', body: USER }]);
+  renderApp(<AppRoutes />, { route: '/profile' });
+  expect(await screen.findByRole('dialog', { name: 'Edit job profile' })).toBeVisible();
 });
 
 test('redirects logged-in users away from login', async () => {
@@ -54,7 +61,9 @@ test('keeps a half-filled form when a background session check fails', async () 
     { path: '/api/profile', body: CONFIRMED_PROFILE },
     { path: '/api/presets', body: [] },
   ]);
-  const { user, queryClient } = renderApp(<AppRoutes />, { route: '/profile' });
+  const { user, queryClient } = renderApp(<AppRoutes />, {
+    route: '/account?profile=open',
+  });
   await user.type(await screen.findByLabelText('Summary'), 'Not saved yet');
   session.status = 500;
   await queryClient.invalidateQueries({ queryKey: CURRENT_USER_QUERY_KEY });

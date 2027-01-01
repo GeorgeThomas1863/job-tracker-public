@@ -4,6 +4,7 @@ from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.enums import ACTIVE_STATUSES, MatchState
+from app.matching.progress import read_match_progress
 from app.models.matching import NOT_HIDDEN, UserJob
 from app.queue import has_unfinished_match
 from app.schemas.jobs import JobSummary
@@ -16,6 +17,7 @@ async def get_summary(session: AsyncSession, user_id: UUID) -> JobSummary:
         active_applications=counts.active_applications,
         waiting=counts.waiting,
         is_matching=await has_unfinished_match(session, user_id),
+        run=await read_match_progress(session, user_id),
     )
 
 

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { logIn, signUp } from './support/accounts';
-import { createOwnProfile, jobRows } from './support/pages';
+import { jobRows, openProfile, saveProfile } from './support/pages';
 import { mockRuns } from './support/runs';
 import { expect, test } from './support/test';
 
@@ -12,14 +12,25 @@ test('signup fits a phone screen', async ({ page }) => {
   await expectNothingOverflows(page);
 });
 
-test('the preset choice, profile form and resume fill fit a phone screen', async ({ page }) => {
+test('the profile popup and account settings fit a phone screen', async ({ page }) => {
   await signUp(page.request);
-  await page.goto('/profile');
-  await expect(page.getByRole('button', { name: 'Use the CTI preset' })).toBeVisible();
+  const popup = await openProfile(page);
   await expectNothingOverflows(page);
-  await createOwnProfile(page);
-  await page.getByText('Fill in from a resume (optional)').click();
-  await expect(page.getByRole('button', { name: 'Confirm profile' })).toBeVisible();
+  await popup.getByText('Paste resume text instead').click();
+  await popup.getByText('More details (optional)').click();
+  await expectNothingOverflows(page);
+  await popup.getByRole('button', { name: 'Finish Later' }).click();
+  await expect(popup).toBeHidden();
+  await expectNothingOverflows(page);
+});
+
+test('Run Stats fits a phone screen', async ({ page }) => {
+  await logIn(page.request, 'admin');
+  await mockRuns(page);
+  // The panel is off the screen while it slides in.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/jobs?stats=open');
+  await expect(page.getByText('ATS Search')).toBeVisible();
   await expectNothingOverflows(page);
 });
 
@@ -38,16 +49,14 @@ for (const path of ['/jobs', '/applications']) {
 
 test('distance can be saved on a phone without sideways scrolling (AC-22)', async ({ page }) => {
   await signUp(page.request);
-  await page.goto('/profile');
+  const popup = await openProfile(page);
+  await popup.getByLabel('Zip code').fill('00011');
+  await popup.getByLabel('Miles', { exact: true }).fill('25');
+  await popup.getByLabel('Include remote jobs').uncheck();
+  await popup.getByRole('radio', { name: /Nursing/ }).check();
+  await saveProfile(popup);
+  await page.getByRole('button', { name: 'Close Run Stats' }).click();
   const distance = page.getByRole('form', { name: 'Distance', exact: true });
-  await distance.getByLabel('Zip code').fill('00011');
-  await distance.getByLabel('Miles', { exact: true }).fill('25');
-  await distance.getByLabel('Include remote jobs').uncheck();
-  await distance.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(distance.getByRole('status')).toHaveText('Distance saved.');
-  await expectNothingOverflows(page);
-  await page.getByRole('button', { name: 'Use the Nursing preset' }).click();
-  await expect(page.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
   await expect(distance.getByLabel('Zip code')).toHaveValue('00011');
   await expectNothingOverflows(page);
   await distance.getByLabel('Miles', { exact: true }).fill('500');

@@ -8,7 +8,7 @@ test('moves focus inside, traps Tab, closes with Escape and restores the opener'
   const opener = screen.getByRole('button', { name: 'Open' });
   await user.click(opener);
   expect(screen.getByRole('dialog', { name: 'Confirm' })).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  expect(screen.getByRole('dialog')).toHaveFocus();
   await user.tab({ shift: true });
   expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
   await user.tab();

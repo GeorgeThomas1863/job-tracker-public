@@ -20,6 +20,7 @@ export function useSaveBeforeLeaving(drafts: JobDraft[]) {
     else if (unsaved.length > 0) blocker.reset();
     else blocker.proceed();
   });
+  return blocker.state;
 }
 
 function saveIdleDrafts(drafts: JobDraft[]) {

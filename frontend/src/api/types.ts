@@ -183,6 +183,7 @@ export interface RescoreResponse {
 
 export interface JobListItem {
   id: number;
+  url: string;
   title: string;
   company_name: string;
   location: string | null;
@@ -192,9 +193,11 @@ export interface JobListItem {
   posted_at: string | null;
   first_seen_at: string;
   score: number | null;
+  category_points: CategoryPoints | null;
   status: JobStatus | null;
   is_closed: boolean;
   is_hidden: boolean;
+  notes: string;
 }
 export interface CategoryPoints {
   role_fit: number;
@@ -204,18 +207,15 @@ export interface CategoryPoints {
   seniority: number | null;
 }
 export interface JobDetail extends JobListItem {
-  url: string;
   department: string | null;
   description: string | null;
   summary: string | null;
-  category_points: CategoryPoints | null;
   green_flags: string[];
   red_flags: string[];
   quick_score: number | null;
   quick_reason: string | null;
   graded_at: string | null;
   applied_on: string | null;
-  notes: string;
 }
 export interface JobQuery {
   search?: string;
@@ -244,11 +244,23 @@ export interface JobUpdate {
   is_hidden?: boolean;
   local_date?: string;
 }
+// Counts cover only the jobs of the latest scoring run.
+export interface MatchProgress {
+  started_at: string;
+  finished_at: string | null;
+  total: number;
+  checked: number;
+  graded: number;
+  rejected: number;
+  failed: number;
+}
 export interface JobSummary {
   total_scored: number;
   active_applications: number;
   waiting: number;
   is_matching: boolean;
+  // Null before the first run.
+  run: MatchProgress | null;
 }
 export interface Company {
   id: number;

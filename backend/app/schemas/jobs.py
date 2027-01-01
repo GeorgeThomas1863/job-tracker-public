@@ -21,6 +21,7 @@ class CategoryPoints(Schema):
 
 class JobListItem(Schema):
     id: int
+    url: str
     title: str
     company_name: str
     location: str | None
@@ -30,24 +31,23 @@ class JobListItem(Schema):
     posted_at: datetime | None
     first_seen_at: datetime
     score: Score | None
+    category_points: CategoryPoints | None
     status: JobStatus | None
     is_closed: bool
     is_hidden: bool
+    notes: str
 
 
 class JobDetail(JobListItem):
-    url: str
     department: str | None
     description: str | None
     summary: str | None
-    category_points: CategoryPoints | None
     green_flags: list[str]
     red_flags: list[str]
     quick_score: Score | None
     quick_reason: str | None
     graded_at: datetime | None
     applied_on: date | None
-    notes: str
 
 
 class JobQuery(Schema):
@@ -77,8 +77,21 @@ class JobPatch(Schema):
         return self
 
 
+class MatchProgress(Schema):
+    """Counts cover only the jobs of the latest scoring run."""
+
+    started_at: datetime
+    finished_at: datetime | None
+    total: int
+    checked: int
+    graded: int
+    rejected: int
+    failed: int
+
+
 class JobSummary(Schema):
     total_scored: int
     active_applications: int
     waiting: int
     is_matching: bool
+    run: MatchProgress | None

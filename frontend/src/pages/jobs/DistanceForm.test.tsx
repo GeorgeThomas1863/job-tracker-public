@@ -31,7 +31,7 @@ function setup({ error = false, clearing = false } = {}) {
   return { ...renderApp(<JobsPage />), fetch, list, summary };
 }
 
-test('saving refreshes the jobs and scoring notice and caches the returned profile', async () => {
+test('saving refreshes the jobs and caches the returned profile', async () => {
   const { user, fetch, list, summary, queryClient } = setup();
   await waitFor(() => expect(screen.getByLabelText('Zip code')).toBeEnabled());
   await user.type(screen.getByLabelText('Zip code'), '00011');
@@ -44,7 +44,6 @@ test('saving refreshes the jobs and scoring notice and caches the returned profi
   await user.click(
     within(screen.getByRole('form', { name: 'Distance' })).getByRole('button', { name: 'Save' }),
   );
-  expect(await screen.findByText(/Scoring your jobs/)).toBeVisible();
   await waitFor(() => expect(screen.queryByText('Ward Nurse')).not.toBeInTheDocument());
   expect(readSentBody(fetch, 'PUT')).toEqual({
     zip_code: '00011',
@@ -131,7 +130,7 @@ test.each([0, 12, null])(
       { path: '/api/jobs/7', body: makeJob({ distance_miles: distance }) },
     ]);
     const { user } = renderApp(<JobsPage />);
-    await user.click(await screen.findByRole('button', { name: 'Ward Nurse' }));
+    await user.click(await screen.findByRole('button', { name: 'Details for Ward Nurse' }));
     const panel = await screen.findByRole('dialog');
     const location = await within(panel).findByText(/Acme Health/);
     expect(location).toHaveTextContent(

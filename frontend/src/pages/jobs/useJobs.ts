@@ -1,12 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { request } from '../../api/client';
 import type { JobDetail, JobPage, JobQuery, JobSummary, JobUpdate } from '../../api/types';
 
 const SUMMARY_REFRESH_MS = 5000;
 const JOBS_PATH = '/jobs';
-export const JOBS_KEY = 'jobs';
-export const JOB_KEY = 'job';
+const JOBS_KEY = 'jobs';
+const JOB_KEY = 'job';
 export const JOB_SUMMARY_KEY = 'job-summary';
 
 export function useJobList(query: JobQuery) {
@@ -17,17 +23,25 @@ export function useJobList(query: JobQuery) {
   });
 }
 
-export function useJobSummary() {
-  const summary = useQuery({
-    queryKey: [JOB_SUMMARY_KEY],
-    queryFn: ({ signal }) => request<JobSummary>(`${JOBS_PATH}/summary`, { signal }),
-    refetchInterval: (query) => (query.state.data?.is_matching ? SUMMARY_REFRESH_MS : false),
-  });
-  useRefreshListOnScoring(summary.data);
-  return summary;
+export async function refreshJobs(client: QueryClient) {
+  await Promise.all([
+    client.invalidateQueries({ queryKey: [JOBS_KEY] }),
+    client.invalidateQueries({ queryKey: [JOB_KEY] }),
+    client.invalidateQueries({ queryKey: [JOB_SUMMARY_KEY] }),
+  ]);
 }
 
-function useRefreshListOnScoring(summary: JobSummary | undefined) {
+// A watched summary keeps refreshing, so scoring that starts by itself shows up.
+export function useJobSummary({ isWatched = false } = {}) {
+  return useQuery({
+    queryKey: [JOB_SUMMARY_KEY],
+    queryFn: ({ signal }) => request<JobSummary>(`${JOBS_PATH}/summary`, { signal }),
+    refetchInterval: (query) =>
+      isWatched || query.state.data?.is_matching ? SUMMARY_REFRESH_MS : false,
+  });
+}
+
+export function useRefreshListOnScoring(summary: JobSummary | undefined) {
   const client = useQueryClient();
   const previous = useRef(summary);
   useEffect(() => {

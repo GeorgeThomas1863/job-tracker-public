@@ -16,18 +16,18 @@ function renderPage(page: ReactElement, route = '/start') {
     <Routes>
       <Route path="/start" element={page} />
       <Route path="/jobs" element={<h1>Job list</h1>} />
-      <Route path="/profile" element={<h1>Profile setup</h1>} />
     </Routes>,
     { route },
   );
 }
 
 async function submitSignup() {
-  const { user } = renderPage(<SignupPage />);
+  const { user, router } = renderPage(<SignupPage />);
   await user.type(screen.getByLabelText('Email'), 'user@example.test');
   await user.type(screen.getByLabelText('Username'), 'reader');
   await user.type(screen.getByLabelText('Password'), 'long enough password');
   await user.click(screen.getByRole('button', { name: 'Sign up' }));
+  return router;
 }
 
 async function submitLogin() {
@@ -37,10 +37,11 @@ async function submitLogin() {
   await user.click(screen.getByRole('button', { name: 'Log in' }));
 }
 
-test('signing up leads a new user to the profile', async () => {
+test('signing up opens the profile popup over the job list', async () => {
   fakeApi([{ path: '/api/auth/signup', method: 'POST', status: 201, body: USER }]);
-  await submitSignup();
-  expect(await screen.findByRole('heading', { name: 'Profile setup' })).toBeVisible();
+  const router = await submitSignup();
+  expect(await screen.findByRole('heading', { name: 'Job list' })).toBeVisible();
+  expect(router.state.location.search).toBe('?profile=open');
 });
 
 test('signing up with a taken email says so', async () => {

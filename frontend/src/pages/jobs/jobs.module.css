@@ -1,78 +1,89 @@
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-3);
+.wideTable {
+  overflow-x: auto;
 }
-.filterToggle {
-  display: none;
-  margin-bottom: var(--space-3);
+.wideTable .table {
+  min-width: 112rem;
 }
-
-/* Table */
+/* A sideways-scrolling box catches the sticking headings, so here they stay at its top. */
+.wideTable .table th {
+  top: 0;
+  white-space: nowrap;
+}
 .table {
   table-layout: fixed;
 }
-.score {
-  width: 4.5rem;
-}
-.company {
-  width: 16%;
-}
-.location {
-  width: 14%;
-}
-.salary {
-  width: 11%;
+.status {
+  width: 11.5rem;
 }
 .posted {
   width: 7.5rem;
 }
-.status {
-  width: 13rem;
+.score {
+  width: 6.5rem;
 }
-.table td.title,
+.points {
+  width: 4.5rem;
+}
+.company,
+.location {
+  width: 11%;
+}
+.salary {
+  width: 8.5rem;
+}
+.notes {
+  width: 12%;
+}
+.options {
+  width: 3rem;
+}
+.table td.posted,
 .table td.company,
-.table td.location,
+.table td.title,
 .table td.salary,
-.table td.posted {
+.table td.location {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.row {
-  cursor: pointer;
+.table td.company {
+  font-weight: 600;
+}
+.table td a {
+  color: inherit;
+  text-decoration: none;
+}
+.table td a:hover {
+  text-decoration: underline;
+}
+.table th.plainHeading {
+  cursor: default;
+}
+.pointsToggle {
+  min-height: 0;
+  margin-left: var(--space-2);
+}
+.table th button.pointsToggle {
+  width: 1.125rem;
+  min-height: 1.125rem;
+  padding: 0;
+  line-height: 1;
+  background: rgb(255 255 255 / 7%);
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 3px;
 }
 .titleLine {
   display: flex;
   align-items: center;
 }
-.titleButton {
+.titleLine a {
   min-width: 0;
-  padding: var(--space-1) 0;
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
-  text-align: left;
-  font-weight: 600;
-  color: var(--text);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.titleButton:focus-visible {
-  outline-offset: -3px;
-}
-.row:hover .titleButton,
-.titleButton:focus-visible {
-  color: var(--accent);
-  text-decoration: underline;
 }
 .closed {
   flex: none;
   margin-left: var(--space-2);
-  color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
 }
@@ -84,11 +95,104 @@
   clip-path: inset(50%);
 }
 .table .rowStatus select {
-  width: auto;
-  max-width: 100%;
-  justify-self: start;
-  height: var(--control-compact);
+  height: var(--control-small);
   padding: 0 var(--space-1);
+  font-size: 0.75rem;
+  border-color: #d1d5db;
+}
+.table .notesButton {
+  display: block;
+  width: 100%;
+  min-height: 1.5rem;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: text;
+}
+.notes textarea {
+  width: 100%;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+}
+.options button {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.options button:hover {
+  background: rgb(0 0 0 / 10%);
+}
+/* An error must stay readable on a colored row. */
+.row [role='alert'] {
+  padding: var(--space-1);
+  background: var(--surface);
+}
+
+/* Row colors, copied from job-finder. */
+.row {
+  --stripe: transparent;
+  --fill: var(--surface);
+}
+.table tbody .row,
+.table tbody .row:hover {
+  background: var(--fill);
+}
+.table tbody .row:hover {
+  filter: brightness(0.97);
+}
+.row td:first-child {
+  box-shadow: inset 5px 0 0 var(--stripe);
+}
+.row td + td {
+  border-left: 1px solid var(--border-soft);
+}
+.row[data-status='none'][data-strength='strong'] {
+  --stripe: #dc2626;
+  --fill: #f87171;
+}
+.row[data-status='applied'] {
+  --stripe: #2563eb;
+  --fill: #bfdbfe;
+}
+.row[data-status='phone_screen'] {
+  --stripe: #1d4ed8;
+  --fill: #93c5fd;
+}
+.row[data-status='early_interviews'] {
+  --stripe: #1e40af;
+  --fill: #60a5fa;
+}
+.row[data-status='final_interviews'] {
+  --stripe: #1e3a8a;
+  --fill: #3b82f6;
+}
+.row[data-status='offer'] {
+  --stripe: #b45309;
+  --fill: #fcd34d;
+}
+.row[data-status='rejected_after_interview'] {
+  --stripe: #4b5563;
+  --fill: #d1d5db;
+}
+.row[data-status='rejected_ignored'] {
+  --stripe: #6b7280;
+  --fill: #e5e7eb;
+}
+.row[data-status='not_interested'] {
+  --stripe: #9ca3af;
+  --fill: #f3f4f6;
 }
 
 /* Panel */
@@ -167,8 +271,11 @@
   margin-top: var(--space-1);
 }
 
-/* Below this the columns leave too little room for the title. */
-@media (max-width: 68rem) {
+/* Below this the columns leave too little room for the title, so each job becomes a card. */
+@media (max-width: 72rem) {
+  .wideTable .table {
+    min-width: 0;
+  }
   .table,
   .table thead,
   .table tbody {
@@ -177,30 +284,38 @@
   .table thead tr {
     display: flex;
     flex-wrap: wrap;
-    border-bottom: 1px solid var(--border);
+    background: var(--table-head);
   }
   .table thead th {
     position: static;
     height: auto;
     padding: 0 var(--space-2);
-    border: 0;
-    background: none;
+  }
+  .table .plainHeading,
+  .table th button.pointsToggle,
+  .table th:not([aria-sort]),
+  .table td.points {
+    display: none;
   }
   .table tbody tr {
     position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: var(--space-3);
-    padding: var(--space-2) 0 var(--space-2) var(--score-column);
+    gap: 0 var(--space-3);
+    padding: var(--space-2) var(--space-3) var(--space-2) 3.5rem;
     border-bottom: 1px solid var(--border-soft);
+    box-shadow: inset 5px 0 0 var(--stripe);
   }
   .table td {
     display: block;
     width: auto;
     height: auto;
     padding: 0;
+  }
+  .table .row td {
     border: 0;
+    box-shadow: none;
   }
   .table td:empty {
     display: none;
@@ -208,43 +323,40 @@
   .table td.score {
     position: absolute;
     top: var(--space-2);
-    left: 0;
+    left: var(--space-4);
+    font-size: 1rem;
+    font-weight: 700;
   }
   .table td.title {
-    flex-basis: 100%;
-    white-space: normal;
+    order: -1;
+    flex: 1 0 calc(100% - 3rem);
+    font-weight: 600;
+  }
+  .table td.options {
+    order: -1;
+    width: 1.75rem;
   }
   .table td.company,
+  .table td.title,
   .table td.location,
   .table td.salary,
   .table td.posted {
     max-width: 100%;
     white-space: normal;
-    color: var(--muted);
   }
   .table td.status {
-    margin-left: auto;
+    order: 1;
   }
-  .table .rowStatus select {
-    height: var(--control-small);
-    color: var(--muted);
+  .table td.notes {
+    order: 1;
+    flex: 1 1 12rem;
   }
-  .titleButton {
-    white-space: normal;
+  .table .notesButton {
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
 }
 @media (max-width: 40rem) {
-  .filterToggle {
-    display: block;
-  }
-  .collapsed {
-    display: none;
-  }
-  .table td.status {
-    flex-basis: 100%;
-    margin: var(--space-1) 0 0;
-  }
   .bars div {
     grid-template-columns: minmax(0, 1fr);
   }

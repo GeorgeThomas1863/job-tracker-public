@@ -2,25 +2,26 @@ import { STATUS_LABELS } from '../../api/labels';
 import type { CategoryPoints, JobSort, JobStatus } from '../../api/types';
 
 export const JOB_COLUMNS: Record<JobSort, string> = {
-  score: 'Score',
-  title: 'Title',
-  company: 'Company',
-  location: 'Location',
-  salary: 'Salary',
-  posted: 'Posted',
   status: 'Status',
+  posted: 'Date Posted',
+  score: 'Total',
+  company: 'Company',
+  title: 'Title',
+  salary: 'Salary',
+  location: 'Location',
 };
 
 export const SCORE_CATEGORIES: readonly {
   field: keyof CategoryPoints;
   label: string;
+  heading: string;
   maximum: number;
 }[] = [
-  { field: 'role_fit', label: 'Role fit', maximum: 50 },
-  { field: 'salary', label: 'Salary', maximum: 20 },
-  { field: 'company', label: 'Company and industry', maximum: 10 },
-  { field: 'location', label: 'Location', maximum: 10 },
-  { field: 'seniority', label: 'Seniority', maximum: 10 },
+  { field: 'role_fit', label: 'Role fit', heading: 'Align', maximum: 50 },
+  { field: 'salary', label: 'Salary', heading: 'Pay', maximum: 20 },
+  { field: 'company', label: 'Company and industry', heading: 'Sect', maximum: 10 },
+  { field: 'location', label: 'Location', heading: 'Loc', maximum: 10 },
+  { field: 'seniority', label: 'Seniority', heading: 'Senior', maximum: 10 },
 ];
 
 export function makeStatusOptions(statuses: readonly JobStatus[], emptyLabel: string) {

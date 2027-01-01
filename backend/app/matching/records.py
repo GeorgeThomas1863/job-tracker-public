@@ -83,7 +83,7 @@ async def save_result(match: QueuedMatch, values: dict[str, object]) -> None:
                 # A re-score during the AI call leaves the row queued for the next run.
                 UserJob.profile_version == match.profile_version,
             )
-            .values(profile_version=match.profile.version, **values)
+            .values(profile_version=match.profile.version, matched_at=utc_now(), **values)
         )
         await session.commit()
 

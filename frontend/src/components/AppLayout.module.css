@@ -1,36 +1,60 @@
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-2) var(--space-5);
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  gap: var(--space-5);
+  height: var(--navbar-height);
+  padding-inline: var(--page-gutter);
+  color: var(--on-navbar);
+  background: var(--navbar);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
 }
 .brand {
-  color: var(--text);
+  color: inherit;
   text-decoration: none;
-  font-weight: 700;
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .navigation {
   display: flex;
-  gap: var(--space-1);
-  flex-wrap: wrap;
+  height: 100%;
+  margin-right: auto;
 }
 .navigation a {
-  padding: var(--space-2) var(--space-3);
-  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: 1.25rem;
+  color: var(--on-navbar-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
   text-decoration: none;
-  border-radius: var(--radius-sm);
+  border-bottom: 3px solid transparent;
+}
+.navigation a:hover {
+  color: var(--on-navbar);
 }
 .navigation a[aria-current='page'] {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--on-navbar);
+  border-color: var(--navbar-active);
+}
+.navigation b {
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 0.6875rem;
+  color: var(--on-navbar);
+  background: rgb(255 255 255 / 12%);
+}
+.date {
+  color: var(--on-navbar-muted);
+  white-space: nowrap;
 }
 .main {
-  max-width: 100rem;
-  margin-inline: auto;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--page-gutter);
 }
 .skip {
   position: fixed;
@@ -43,17 +67,26 @@
 .skip:focus {
   top: var(--space-2);
 }
-@media (max-width: 40rem) {
+@media (max-width: 64rem) {
+  .date {
+    display: none;
+  }
+}
+@media (max-width: 48rem) {
   .header {
+    position: static;
     flex-wrap: wrap;
-    gap: var(--space-2);
-    padding-inline: var(--space-3);
+    justify-content: space-between;
+    gap: 0 var(--space-2);
+    height: auto;
   }
   .navigation {
     order: 3;
-    flex-basis: 100%;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    height: 2.75rem;
   }
-  .main {
-    padding: var(--space-3);
+  .navigation a {
+    padding-inline: var(--space-2);
   }
 }

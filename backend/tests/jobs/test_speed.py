@@ -52,6 +52,7 @@ async def test_finding_new_matches_with_distance_takes_under_five_seconds(make_u
     user = await make_user()
     await load_jobs(user.id)
     await set_distance(user.id)
+    await write_loaded_rows_to_disk()
     async with session_factory() as session:
         profile = await session.get(Profile, user.id)
         before = await session.scalar(select(func.count()).where(UserJob.user_id == user.id))
@@ -115,6 +116,12 @@ async def load_jobs(user_id) -> None:
             """)
         )
         await connection.execute(text("ANALYZE companies, jobs, user_jobs, job_places"))
+
+
+async def write_loaded_rows_to_disk() -> None:
+    """Otherwise the first query after the load does this work, and its time depends on the disk."""
+    async with engine.connect() as connection:
+        await connection.execute(text("CHECKPOINT"))
 
 
 async def put_on_preset(user_id) -> None:

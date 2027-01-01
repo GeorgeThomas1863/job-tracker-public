@@ -13,11 +13,29 @@ export async function submitLogin(page: Page, identifier: string, password: stri
   await page.getByRole('button', { name: 'Log in' }).click();
 }
 
-export async function createOwnProfile(page: Page) {
-  await page.getByRole('button', { name: 'Create my own profile' }).click();
+export function profilePopup(page: Page): Locator {
+  return page.getByRole('dialog', { name: /job profile/ });
 }
 
-export async function addWord(page: Page, field: string, word: string) {
+// A new user's popup also opens by itself after signup. This opens it for a session made without the form.
+export async function openProfile(page: Page): Promise<Locator> {
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'Edit Job Profile' }).click();
+  const popup = profilePopup(page);
+  await expect(popup.getByLabel('Target job titles *', { exact: true })).toBeVisible();
+  return popup;
+}
+
+export async function saveProfile(popup: Locator) {
+  await popup.getByRole('button', { name: /^Save/ }).click();
+  await expect(popup).toBeHidden();
+}
+
+export async function openDetails(row: Locator) {
+  await row.getByRole('button', { name: /^Details for/ }).click();
+}
+
+export async function addWord(page: Page | Locator, field: string, word: string) {
   const input = page.getByLabel(field, { exact: true });
   await input.fill(word);
   await input.press('Enter');

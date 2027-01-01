@@ -12,8 +12,7 @@ export function AccountMenu({ user }: AccountMenuProps) {
     <details className={styles.menu}>
       <summary>{user.username}</summary>
       <div className={styles.items}>
-        <Link to="/profile">Profile</Link>
-        <Link to="/account">Account</Link>
+        <Link to="/account">Account Settings</Link>
         <LogoutButton />
       </div>
     </details>

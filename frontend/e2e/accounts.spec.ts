@@ -1,22 +1,26 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { makeAccount, postApi, readResetLink } from './support/accounts';
 import { APP_URL, DEMO_PASSWORD } from './support/env';
-import { logOut, submitLogin } from './support/pages';
+import { logOut, profilePopup, submitLogin } from './support/pages';
 import { expect, test } from './support/test';
 
-test('a new user reaches profile setup (AC-1)', async ({ page }) => {
+test('a new user gets the profile popup at signup and at the next login (AC-1)', async ({
+  page,
+}) => {
   const account = makeAccount();
   await page.goto('/signup');
   await page.getByLabel('Email').fill(account.email);
   await page.getByLabel('Username').fill(account.username);
   await page.getByLabel('Password', { exact: true }).fill(account.password);
   await page.getByRole('button', { name: 'Sign up' }).click();
-  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
+  await expect(profilePopup(page)).toBeVisible();
+  await page.getByRole('button', { name: 'Finish Later' }).click();
+  await expect(page.getByText('Finish your profile to see jobs')).toBeVisible();
 
   await logOut(page, account.username);
 
   await submitLogin(page, account.username, account.password);
-  await expect(page.getByRole('button', { name: 'Create my own profile' })).toBeVisible();
+  await expect(profilePopup(page)).toBeVisible();
 });
 
 test('the signup form checks the username characters', async ({ page }) => {

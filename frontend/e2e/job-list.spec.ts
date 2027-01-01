@@ -1,16 +1,16 @@
 import type { Page } from '@playwright/test';
 import { logIn } from './support/accounts';
-import { expectTotal, jobRows, toggle } from './support/pages';
+import { expectTotal, jobRows, openDetails, toggle } from './support/pages';
 import { expect, test } from './support/test';
 
 // The expected rows and totals follow from the demo nurse in seed_demo.py.
 const SORTS = [
-  { column: 'Score', first: 'Clinic Nurse 060', last: 'Registered Nurse 001' },
+  { column: 'Total', first: 'Clinic Nurse 060', last: 'Registered Nurse 001' },
   { column: 'Title', first: 'Charge Nurse 002', last: 'Registered Nurse 056' },
   { column: 'Company', first: 'Harbor Care', last: 'Summit Medical' },
   { column: 'Location', first: 'Alphaton, TX', last: 'Remote, US' },
   { column: 'Salary', first: '$60,500', last: '$89,500' },
-  { column: 'Posted', first: 'Clinic Nurse 045', last: 'Registered Nurse 001' },
+  { column: 'Date Posted', first: 'Clinic Nurse 045', last: 'Registered Nurse 001' },
   { column: 'Status', first: 'Charge Nurse 002', last: 'Clinic Nurse 005' },
 ];
 
@@ -68,11 +68,11 @@ for (const { column, first, last } of SORTS) {
     // Score starts as the descending sort, so its first press turns it ascending.
     await page.goto('/jobs');
     const header = page.getByRole('columnheader', { name: column });
-    await header.getByRole('button').click();
+    await header.getByRole('button').first().click();
     await expect(header).toHaveAttribute('aria-sort', 'ascending');
     await expect(jobRows(page).first()).toContainText(first);
 
-    await header.getByRole('button').click();
+    await header.getByRole('button').first().click();
     await expect(header).toHaveAttribute('aria-sort', 'descending');
     await expect(jobRows(page).first()).toContainText(last);
   });
@@ -86,3 +86,11 @@ for (const { name, total, apply } of FILTERS) {
     await expectTotal(page, total);
   });
 }
+
+test('every job can be opened while the score breakdown is showing', async ({ page }) => {
+  await page.goto('/jobs');
+  await page.getByRole('button', { name: 'Score breakdown' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Align' })).toBeVisible();
+  await openDetails(jobRows(page).first());
+  await expect(page.getByRole('dialog')).toContainText('Role fit');
+});

@@ -2,7 +2,7 @@ import { SENIORITY_LABELS } from '../../api/labels';
 import { SENIORITY_LEVELS, type SeniorityLevel } from '../../api/types';
 import { Checkbox } from '../../components/Checkbox';
 import { FIELD_LABELS } from './profileValues';
-import styles from './ProfilePage.module.css';
+import styles from './ProfileDialog.module.css';
 
 interface SeniorityChoicesProps {
   chosen: readonly SeniorityLevel[];

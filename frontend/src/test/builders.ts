@@ -6,6 +6,7 @@ import {
   type Company,
   type JobDetail,
   type JobSummary,
+  type MatchProgress,
   type Page,
   type Preset,
   type Profile,
@@ -101,6 +102,20 @@ export function makeSummary(changes: Partial<JobSummary> = {}): JobSummary {
     active_applications: 0,
     waiting: 0,
     is_matching: false,
+    run: null,
+    ...changes,
+  };
+}
+
+export function makeProgress(changes: Partial<MatchProgress> = {}): MatchProgress {
+  return {
+    started_at: '2026-01-01T00:00:00Z',
+    finished_at: null,
+    total: 420,
+    checked: 100,
+    graded: 20,
+    rejected: 78,
+    failed: 2,
     ...changes,
   };
 }

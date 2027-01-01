@@ -10,6 +10,7 @@ from app.db import engine, session_factory
 from app.enums import AiPurpose, DescriptionState, Platform
 from app.matching import quick_check as quick_check_step
 from app.matching import run
+from app.matching.progress import read_match_progress
 from app.matching.run import match_user
 from app.models import Job, JobPlace, Profile, UserJob, ZipCode
 from app.models.base import utc_now
@@ -65,6 +66,74 @@ async def test_a_job_under_the_pass_score_stops_at_the_quick_check(
     row = (await matches_of(user))[job.id]
     assert (row.match_state, row.quick_score, row.score) == ("rejected", 39, None)
     assert await paid_calls(user) == [(job.id, "quick_check")]
+
+
+async def read_progress(user):
+    async with session_factory() as session:
+        return await read_match_progress(session, user.id)
+
+
+async def test_progress_covers_the_running_scoring_and_stays_after_it_ends(
+    add_seeker, add_job, monkeypatch
+) -> None:
+    monkeypatch.setattr(run, "MAX_JOBS_AT_ONCE", 1)
+    user = await add_seeker("nurse")
+    await add_job()
+    await add_job()
+    assert await read_progress(user) is None
+    seen = []
+    quick_check = run.quick_check
+
+    async def watch(*arguments):
+        seen.append(await read_progress(user))
+        return await quick_check(*arguments)
+
+    monkeypatch.setattr(run, "quick_check", watch)
+    await match_user(user.id)
+
+    assert [(progress.checked, progress.total) for progress in seen] == [(0, 2), (1, 2)]
+    assert seen[0].finished_at is None
+    last = await read_progress(user)
+    assert (last.checked, last.total, last.graded) == (2, 2, 2)
+    assert last.finished_at is not None
+
+
+async def test_progress_of_a_new_run_leaves_out_earlier_jobs(add_seeker, add_job) -> None:
+    user = await add_seeker("nurse")
+    await add_job()
+    await match_user(user.id)
+    await add_job()
+    with fake_answers({AiPurpose.quick_check: {"score": 1, "reason": "Different work"}}):
+        await match_user(user.id)
+    last = await read_progress(user)
+    assert (last.total, last.graded, last.rejected, last.failed) == (1, 0, 1, 0)
+
+    await match_user(user.id)
+    assert await read_progress(user) == last, "a run with nothing to score keeps the last result"
+
+
+async def test_a_rescore_during_a_run_counts_each_job_once(
+    add_seeker, add_job, monkeypatch
+) -> None:
+    monkeypatch.setattr(run, "MAX_JOBS_AT_ONCE", 1)
+    user = await add_seeker("nurse")
+    await add_job()
+    await add_job()
+    seen = []
+    quick_check = run.quick_check
+
+    async def rescore_before_the_second_job(*arguments):
+        before = await read_progress(user)
+        if before.checked == 1:
+            async with session_factory() as session:
+                await rescore_matches(session, user.id)
+            seen.append(await read_progress(user))
+        return await quick_check(*arguments)
+
+    monkeypatch.setattr(run, "quick_check", rescore_before_the_second_job)
+    await match_user(user.id)
+
+    assert [(progress.checked, progress.total) for progress in seen] == [(1, 2)]
 
 
 async def test_a_nurse_and_an_accountant_get_different_matches(

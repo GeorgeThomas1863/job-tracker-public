@@ -1,7 +1,6 @@
 import {
   DEFAULT_MAX_POSTING_AGE_DAYS,
   DEFAULT_SALARY_CURRENCY,
-  type Profile,
   type ProfileFields,
 } from '../../api/types';
 
@@ -13,8 +12,8 @@ export type ProfileValues = Omit<ProfileFields, 'max_posting_age_days'> & {
 };
 
 export const FIELD_LABELS: Record<ProfileField, string> = {
-  target_titles: 'Target titles',
-  title_keywords: 'Title keywords',
+  target_titles: 'Target job titles',
+  title_keywords: 'Words in the title',
   excluded_title_words: 'Words to exclude',
   seniority_levels: 'Seniority',
   remote_only: 'Remote jobs only',
@@ -35,7 +34,7 @@ export const FIELD_LABELS: Record<ProfileField, string> = {
 // In the order the form shows them.
 export const PROFILE_FIELDS = Object.keys(FIELD_LABELS) as ProfileField[];
 
-export function readProfileValues(profile: Profile): ProfileValues {
+export function readProfileValues(profile: ProfileFields): ProfileValues {
   const values: Partial<Record<ProfileField, unknown>> = {};
   for (const field of PROFILE_FIELDS) values[field] = profile[field];
   return values as ProfileValues;

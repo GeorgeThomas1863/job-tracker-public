@@ -5,6 +5,8 @@ export interface FakeReply {
   method?: string;
   status?: number;
   body?: unknown;
+  // Holds the reply back until this settles.
+  after?: Promise<unknown>;
 }
 
 export function fakeApi(replies: FakeReply[]) {
@@ -14,6 +16,7 @@ export function fakeApi(replies: FakeReply[]) {
     const method = init?.method ?? 'GET';
     for (const reply of replies) {
       if (reply.path !== path || (reply.method ?? 'GET') !== method) continue;
+      await reply.after;
       if (reply.status === 204) return new Response(null, { status: 204 });
       return Response.json(reply.body ?? {}, { status: reply.status ?? 200 });
     }
@@ -21,6 +24,14 @@ export function fakeApi(replies: FakeReply[]) {
   });
   vi.stubGlobal('fetch', fetch);
   return fetch;
+}
+
+export function holdReply() {
+  let release = () => {};
+  const after = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { after, release };
 }
 
 export function countCalls(fetch: ReturnType<typeof fakeApi>, path: string): number {

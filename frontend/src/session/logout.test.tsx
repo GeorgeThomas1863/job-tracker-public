@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { AppRoutes } from '../routes';
 import { CONFIRMED_PROFILE, makeUser } from '../test/builders';
@@ -34,16 +34,20 @@ test('logging out clears every cached answer', async () => {
   expect(countCalls(fetch, '/api/auth/logout')).toBe(1);
 });
 
-test('logging out from the menu asks before dropping unsaved changes', async () => {
+test('logging out asks before dropping unsaved changes', async () => {
   const fetch = fakeSession();
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-  const { user } = renderApp(<AppRoutes />, { route: '/profile', queryClient: new QueryClient() });
+  const { user, router } = renderApp(<AppRoutes />, {
+    route: '/account?profile=open',
+    queryClient: new QueryClient(),
+  });
+  const logOut = () => act(() => router.navigate('/logout', { state: { fromApp: true } }));
   await user.type(await screen.findByLabelText('Summary'), 'Not saved yet');
-  await user.click(screen.getByRole('button', { name: 'Log out' }));
+  await logOut();
   expect(screen.getByLabelText('Summary')).toHaveValue('Not saved yet');
   expect(countCalls(fetch, '/api/auth/logout')).toBe(0);
   confirm.mockReturnValue(true);
-  await user.click(screen.getByRole('button', { name: 'Log out' }));
+  await logOut();
   expect(await screen.findByRole('heading', { name: 'Log in' })).toBeVisible();
   expect(countCalls(fetch, '/api/auth/logout')).toBe(1);
 });

@@ -138,18 +138,15 @@ def build_detail(
 ) -> JobDetail:
     return JobDetail(
         **build_list_item(job, match, company_name, distance_miles).model_dump(),
-        url=job.url,
         department=job.department,
         description=job.description,
         summary=match.summary,
-        category_points=match.category_points,
         green_flags=match.green_flags,
         red_flags=match.red_flags,
         quick_score=match.quick_score,
         quick_reason=match.quick_reason,
         graded_at=match.graded_at,
         applied_on=match.applied_on,
-        notes=match.notes,
     )
 
 
@@ -158,6 +155,7 @@ def build_list_item(
 ) -> JobListItem:
     return JobListItem(
         id=job.id,
+        url=job.url,
         title=job.title,
         company_name=company_name,
         location=job.location,
@@ -167,7 +165,9 @@ def build_list_item(
         posted_at=job.posted_at,
         first_seen_at=job.first_seen_at,
         score=match.score,
+        category_points=match.category_points,
         status=match.status,
         is_closed=job.closed_at is not None,
         is_hidden=match.hidden_at is not None,
+        notes=match.notes,
     )

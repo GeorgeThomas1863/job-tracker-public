@@ -1,49 +1,51 @@
+import type { Page } from '@playwright/test';
 import { signUp } from './support/accounts';
 import { APP_URL, SITE_ACCESS_FILE } from './support/env';
-import { addWord, createOwnProfile } from './support/pages';
+import { addWord, openProfile, saveProfile } from './support/pages';
 import { expect, test } from './support/test';
 
 test('a new user picks CTI, answers nothing and reaches the job list', async ({ page }) => {
-  await signUp(page.request);
-  await page.goto('/profile');
-  await page.getByRole('button', { name: 'Use the CTI preset' }).click();
-  await expect(page.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
-  await expect(page.getByText('Scoring your jobs. Jobs waiting: 0.')).toBeVisible();
+  await joinCti(page);
+  await expect(page).toHaveURL(/\/jobs/);
+  await expect(page.getByText('Scoring your first jobs')).toBeVisible();
 });
 
 test('one user edits a preset and another user sees the change', async ({ page, browser }) => {
   const word = `skill-${Date.now()}`;
-  await signUp(page.request);
-  await page.goto('/profile');
-  await page.getByRole('button', { name: 'Use the CTI preset' }).click();
-  await expect(page.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
-  await page.goto('/profile');
-  await addWord(page, 'Skills', word);
-  await page.getByRole('button', { name: 'Save changes' }).click();
-  await expect(page.getByText('Profile saved.')).toBeVisible();
+  await joinCti(page);
+  const popup = await openProfile(page);
+  await expect(popup.getByText(/changes it for everyone/)).toBeVisible();
+  await popup.getByText('More details (optional)').click();
+  await addWord(popup, 'Skills', word);
+  await saveProfile(popup);
 
   const context = await browser.newContext({ baseURL: APP_URL, storageState: SITE_ACCESS_FILE });
   const other = await context.newPage();
-  await signUp(other.request);
-  await other.goto('/profile');
-  await other.getByRole('button', { name: 'Use the CTI preset' }).click();
-  await expect(other.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
-  await other.goto('/profile');
-  await expect(other.getByRole('list', { name: 'Skills words' })).toContainText(word);
+  await joinCti(other);
+  const otherPopup = await openProfile(other);
+  await otherPopup.getByText('More details (optional)').click();
+  await expect(otherPopup.getByRole('list', { name: 'Skills words' })).toContainText(word);
   await context.close();
 });
 
 test('an own profile can be swapped for a preset', async ({ page }) => {
   await signUp(page.request);
-  await page.goto('/profile');
-  await createOwnProfile(page);
-  await addWord(page, 'Target titles', 'Baker');
-  await page.getByRole('button', { name: 'Confirm profile' }).click();
-  await expect(page.getByText('Profile saved.')).toBeVisible();
+  let popup = await openProfile(page);
+  await addWord(popup, 'Target job titles *', 'Baker');
+  await saveProfile(popup);
 
+  popup = await openProfile(page);
+  await popup.getByRole('radio', { name: /CTI/ }).check();
   page.once('dialog', (dialog) => void dialog.accept());
-  await page.getByLabel('Profile in use').selectOption('CTI');
-  await page.getByRole('button', { name: 'Switch' }).click();
-  await expect(page.getByText(/changes it for everyone/)).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Target titles words' })).not.toContainText('Baker');
+  await saveProfile(popup);
+  popup = await openProfile(page);
+  await expect(popup.getByText(/changes it for everyone/)).toBeVisible();
+  await expect(popup.getByText('Baker')).toHaveCount(0);
 });
+
+async function joinCti(page: Page) {
+  await signUp(page.request);
+  const popup = await openProfile(page);
+  await popup.getByRole('radio', { name: /CTI/ }).check();
+  await saveProfile(popup);
+}

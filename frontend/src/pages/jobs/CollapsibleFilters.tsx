@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '../../components/Button';
-import styles from './jobs.module.css';
+import styles from './controls.module.css';
 
 interface CollapsibleFiltersProps {
   activeCount: number;

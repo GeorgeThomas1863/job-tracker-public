@@ -1,7 +1,6 @@
 import { TextField, type TextFieldProps } from '../../components/TextField';
 import { FIELD_LABELS } from './profileValues';
 import type { SectionProps } from './useProfileForm';
-import styles from './ProfilePage.module.css';
 
 type NumberFieldName = 'years_experience' | 'salary_min' | 'salary_target' | 'max_posting_age_days';
 
@@ -18,7 +17,6 @@ export default function ProfileNumberField({
   return (
     <TextField
       {...props}
-      className={styles.short}
       label={FIELD_LABELS[field]}
       type="number"
       min={min}

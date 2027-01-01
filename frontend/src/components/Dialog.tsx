@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from './Button';
 import styles from './Dialog.module.css';
 
 export interface DialogProps {
@@ -35,9 +34,9 @@ export function Dialog({ open, title, onClose, children, className = '' }: Dialo
       >
         <header className={styles.header}>
           <h2 id={titleId}>{title}</h2>
-          <Button variant="secondary" onClick={onClose} aria-label="Close">
-            Close
-          </Button>
+          <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
+            ×
+          </button>
         </header>
         <div className={styles.body}>{children}</div>
       </div>
@@ -51,7 +50,7 @@ function activateDialog(panel: HTMLDivElement, onClose: () => void): () => void 
   const bodyOverflow = document.body.style.overflow;
   const siblings = makeBackgroundInert(panel.parentElement);
   document.body.style.overflow = 'hidden';
-  (findFocusable(panel)[0] ?? panel).focus();
+  panel.focus();
   const onKeyDown = (event: KeyboardEvent) => containKeyboard(event, panel, onClose);
   const onFocus = (event: FocusEvent) => {
     if (event.target instanceof Node && !panel.contains(event.target))

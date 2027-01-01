@@ -2,8 +2,9 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useLocation } from 'react-router';
 import { fakeApi, type FakeReply } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
+import { AppRoutes } from '../../routes';
 import ApplicationsPage from './ApplicationsPage';
-import { makeJob, makePage, makeSummary } from '../../test/builders';
+import { makeJob, makePage, makeSummary, makeUser } from '../../test/builders';
 import JobsPage from './JobsPage';
 import { JOB_SUMMARY_KEY } from './useJobs';
 
@@ -98,7 +99,7 @@ describe('job panel', () => {
   it('opens from the keyboard and shows the score, description and safe link', async () => {
     fakeJobs([{ path: '/api/jobs/7', body: makeJob() }]);
     const { user } = renderJobs();
-    (await screen.findByRole('button', { name: 'Ward Nurse' })).focus();
+    (await screen.findByRole('button', { name: 'Details for Ward Nurse' })).focus();
     await user.keyboard('{Enter}');
     const panel = await screen.findByRole('dialog');
     expect(address()).toBe('?job=7');
@@ -138,7 +139,7 @@ describe('job panel', () => {
         { path: '/api/jobs/7', method: 'PATCH', status: 500, body: { detail: 'Server is down' } },
       ]);
       const { user, router } = renderJobs();
-      await user.click(await screen.findByRole('button', { name: 'Ward Nurse' }));
+      await user.click(await screen.findByRole('button', { name: 'Details for Ward Nurse' }));
       fireEvent.change(await screen.findByLabelText(label), { target: { value: typed } });
       async function leave() {
         if (leaveBy === 'Back') await act(() => router.navigate(-1));
@@ -169,7 +170,7 @@ describe('job panel', () => {
       { path: '/api/jobs/7', method: 'PATCH', body: makeJob(saved) },
     ]);
     const { user, router } = renderJobs();
-    await user.click(await screen.findByRole('button', { name: 'Ward Nurse' }));
+    await user.click(await screen.findByRole('button', { name: 'Details for Ward Nurse' }));
     const field = await screen.findByLabelText(label);
     if (label === 'Notes') await user.type(field, typed);
     else fireEvent.change(field, { target: { value: typed } });
@@ -184,7 +185,7 @@ describe('job panel', () => {
   it('does not reopen a closed job when the browser goes back', async () => {
     fakeJobs([{ path: '/api/jobs/7', body: makeJob() }]);
     const { user, router } = renderJobs();
-    await user.click(await screen.findByRole('button', { name: 'Ward Nurse' }));
+    await user.click(await screen.findByRole('button', { name: 'Details for Ward Nurse' }));
     await user.click(await screen.findByRole('button', { name: 'Close' }));
     await act(() => router.navigate(-1));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -240,16 +241,145 @@ describe('status in the table row', () => {
   });
 });
 
-describe('notices above the table', () => {
+describe('an empty table', () => {
   it.each([
-    [{ is_matching: true, waiting: 4 }, 'Scoring your jobs. Jobs waiting: 4.'],
-    [{ total_scored: 0 }, 'Nothing found yet.'],
-  ])('shows one notice for %o', async (changes, message) => {
-    fakeJobs([], makeSummary(changes));
+    [makeUser({ has_confirmed_profile: false }), {}, 'Finish your profile to see jobs'],
+    [makeUser(), { is_matching: true, total_scored: 0 }, 'Scoring your first jobs'],
+    [makeUser(), { total_scored: 0 }, 'Nothing found yet'],
+    [makeUser(), {}, 'No jobs match these filters'],
+  ])('says why it is empty (%#)', async (account, changes, message) => {
+    fakeJobs(
+      [
+        { path: '/api/auth/me', body: account },
+        { path: LIST_PATH, body: makePage([]) },
+      ],
+      makeSummary(changes),
+    );
     renderJobs();
+    expect(await screen.findByRole('heading', { name: message })).toBeVisible();
+  });
+});
+
+describe('the table', () => {
+  it('links the company and title to the posting', async () => {
+    fakeJobs();
+    renderJobs();
+    for (const name of ['Ward Nurse', 'Acme Health']) {
+      const link = await screen.findByRole('link', { name });
+      expect(link).toHaveAttribute('href', 'https://example.com/job/7');
+      expect(link).toHaveAttribute('target', '_blank');
+    }
+  });
+
+  it('shows the points behind each score on request', async () => {
+    fakeJobs();
+    const { user } = renderJobs();
     await screen.findByText('Ward Nurse');
-    await waitFor(() => expect(screen.getByText(message, { exact: false })).toBeInTheDocument());
-    expect(screen.getAllByText(/Scoring your jobs|Nothing found/)).toHaveLength(1);
+    expect(screen.queryByText('Align')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Score breakdown' }));
+    expect(screen.getByText('Align')).toBeVisible();
+    expect(screen.getByRole('cell', { name: '40' })).toBeVisible();
+  });
+
+  it('saves a note typed in the table', async () => {
+    const list: FakeReply = { path: LIST_PATH, body: makePage([makeJob()]) };
+    const fetch = fakeJobs([
+      list,
+      { path: '/api/jobs/7', method: 'PATCH', body: makeJob({ notes: 'Call Friday' }) },
+    ]);
+    const { user } = renderJobs();
+    await user.click(await screen.findByRole('button', { name: 'Notes for Ward Nurse' }));
+    await user.type(screen.getByLabelText('Notes for Ward Nurse'), 'Call Friday');
+    list.body = makePage([makeJob({ notes: 'Call Friday' })]);
+    await user.tab();
+    expect(await screen.findByText('Call Friday')).toBeVisible();
+    expect(countSaves(fetch)).toBe(1);
+  });
+
+  it('keeps a note on screen and says so when it cannot be saved', async () => {
+    fakeJobs([
+      { path: '/api/jobs/7', method: 'PATCH', status: 500, body: { detail: 'Server is down' } },
+    ]);
+    const { user } = renderJobs();
+    await user.click(await screen.findByRole('button', { name: 'Notes for Ward Nurse' }));
+    await user.type(screen.getByLabelText('Notes for Ward Nurse'), 'Call Friday');
+    await user.tab();
+    expect(await screen.findByText('Not saved: Server is down')).toBeVisible();
+    expect(screen.getByText('Call Friday')).toBeVisible();
+  });
+
+  describe('with a note still being typed', () => {
+    const REFUSED: FakeReply = {
+      path: '/api/jobs/7',
+      method: 'PATCH',
+      status: 500,
+      body: { detail: 'Server is down' },
+    };
+
+    async function typeNote(replies: FakeReply[]) {
+      const fetch = fakeJobs([...replies, { path: '/api/auth/me', body: makeUser() }]);
+      const app = renderApp(<AppRoutes />, { route: '/account' });
+      await screen.findByRole('heading', { name: 'Account Settings' });
+      await act(() => app.router.navigate('/jobs'));
+      await app.user.click(await screen.findByRole('button', { name: 'Notes for Ward Nurse' }));
+      await app.user.type(screen.getByRole('textbox', { name: 'Notes for Ward Nurse' }), 'Hi');
+      return { ...app, fetch };
+    }
+
+    it('saves it when the browser goes back', async () => {
+      const { router, fetch } = await typeNote([
+        { path: '/api/jobs/7', method: 'PATCH', body: makeJob({ notes: 'Hi' }) },
+      ]);
+      await act(() => router.navigate(-1));
+      await waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+      expect(fetch.mock.calls.some(([, init]) => init?.body === '{"notes":"Hi"}')).toBe(true);
+    });
+
+    it('saves it and then opens the details that were clicked', async () => {
+      const { user, fetch } = await typeNote([
+        { path: '/api/jobs/7', body: makeJob({ notes: 'Hi' }) },
+        { path: '/api/jobs/7', method: 'PATCH', body: makeJob({ notes: 'Hi' }) },
+      ]);
+      await user.click(screen.getByRole('button', { name: 'Details for Ward Nurse' }));
+      expect(await screen.findByLabelText('Notes')).toHaveValue('Hi');
+      expect(countSaves(fetch)).toBe(1);
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('stays on the page once when it cannot be saved', async () => {
+      const { router, user } = await typeNote([REFUSED]);
+      await user.click(screen.getByRole('link', { name: /^Applications/ }));
+      expect(await screen.findByText('Not saved: Server is down')).toBeVisible();
+      expect(router.state.location.pathname).toBe('/jobs');
+      await act(() => router.navigate(-1));
+      expect(router.state.location.pathname).toBe('/account');
+    });
+
+    it('saves it when a refresh takes the job off the page', async () => {
+      const list: FakeReply = { path: LIST_PATH, body: makePage([makeJob()]) };
+      const { queryClient, fetch } = await typeNote([
+        list,
+        { path: '/api/jobs/7', method: 'PATCH', body: makeJob({ notes: 'Hi' }) },
+      ]);
+      list.body = makePage([makeJob({ id: 8, title: 'Charge Nurse' })]);
+      await act(() => queryClient.invalidateQueries({ queryKey: ['jobs'] }));
+      await screen.findByText('Charge Nurse');
+      await waitFor(() => expect(countSaves(fetch)).toBe(1));
+    });
+  });
+
+  it('clears every filter at once', async () => {
+    const path =
+      '/api/jobs?search=x&min_score=40&remote_only=true&sort=title&direction=desc&page=2';
+    fakeJobs([
+      { path, body: makePage([]) },
+      { path: '/api/jobs?min_score=20&sort=title&direction=desc&page=1', body: makePage([]) },
+    ]);
+    const { user } = renderJobs('/jobs?search=x&min_score=40&remote_only=true&sort=title&page=2');
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(address()).toBe('?sort=title');
+    expect(screen.getByLabelText('Search title or company')).toHaveValue('');
   });
 });
 
@@ -262,7 +392,6 @@ describe('while scoring runs', () => {
     const list: FakeReply = { path: LIST_PATH, body: makePage([makeJob()]) };
     fakeApi([summary, list]);
     const { queryClient } = renderJobs();
-    await screen.findByText('Scoring your jobs.', { exact: false });
     await screen.findByText('Ward Nurse');
 
     list.body = makePage([makeJob({ title: 'Charge Nurse' })]);

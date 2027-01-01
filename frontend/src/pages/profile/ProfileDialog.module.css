@@ -1,0 +1,172 @@
+.dialog {
+  width: min(61rem, 100%);
+}
+.form {
+  max-width: none;
+}
+.intro {
+  margin: 0;
+  color: var(--muted);
+}
+.columns {
+  display: grid;
+  grid-template-columns: 18rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5) 1.75rem;
+}
+.start,
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+fieldset.fields:disabled > * {
+  opacity: 0.7;
+}
+.fields input,
+.fields textarea {
+  scroll-margin-bottom: var(--save-bar-clearance);
+}
+.section > legend {
+  width: 100%;
+  margin-bottom: var(--space-3);
+  padding: 0 0 var(--space-1);
+  font-weight: 700;
+  border-bottom: 1px solid var(--border-soft);
+}
+.section {
+  gap: var(--space-3);
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.choices legend {
+  font-weight: 600;
+}
+
+/* Resume */
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+  background: var(--background);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+.drop svg {
+  width: 2.5rem;
+  stroke: var(--accent);
+}
+.file {
+  position: relative;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-5);
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.file:hover {
+  background: var(--bar);
+}
+.file:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.paste {
+  margin-top: var(--space-3);
+}
+.paste summary,
+.more summary {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.paste > div {
+  margin-block: var(--space-2);
+}
+.privacy {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.more[open] summary {
+  margin-bottom: var(--space-3);
+}
+
+/* Presets */
+.presets {
+  gap: var(--space-2);
+}
+.presets legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 700;
+}
+.preset {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.preset:hover {
+  border-color: var(--border);
+}
+.preset:has(:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.preset small {
+  display: block;
+  color: var(--muted);
+}
+
+/* The dialog scrolls, so the buttons stay at its lower edge. The shadow covers its side padding. */
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: calc(-1 * var(--space-4));
+  padding-block: var(--space-3);
+  background: var(--bar);
+  box-shadow: 0 0 0 100vmax var(--bar);
+  clip-path: inset(0 -100vmax);
+}
+.footer span {
+  margin-right: auto;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.footer em {
+  color: var(--danger);
+  font-style: normal;
+}
+@media (max-width: 52rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

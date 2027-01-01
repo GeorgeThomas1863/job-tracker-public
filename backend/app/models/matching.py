@@ -45,6 +45,8 @@ class UserJob(Base):
     notes: Mapped[str] = mapped_column(Text, default="", server_default="")
     hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     graded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When scoring last finished with this job, whatever it decided.
+    matched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, server_default=func.now()
@@ -72,6 +74,18 @@ class UserJob(Base):
 
 
 NOT_HIDDEN = UserJob.hidden_at.is_(None)
+
+
+class MatchRun(Base):
+    """A user's latest scoring run."""
+
+    __tablename__ = "match_runs"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AiUsage(Base):
