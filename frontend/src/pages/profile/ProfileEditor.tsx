@@ -4,6 +4,7 @@ import { FormError } from '../../components/FormError';
 import { useDistanceForm } from '../../components/useDistanceForm';
 import MoreDetails from './MoreDetails';
 import PlacePaySection from './PlacePaySection';
+import PresetCompanies from './PresetCompanies';
 import PresetNotice from './PresetNotice';
 import PresetPicker from './PresetPicker';
 import ResumeFill from './ResumeFill';
@@ -30,8 +31,9 @@ export default function ProfileEditor({
 }: ProfileEditorProps) {
   const distance = useDistanceForm();
   const editor = useProfileEditor({ user, profile, presets, distance, onSaved });
-  const draft = useDraftProfile(user.id, editor.applyDraft);
-  const { values, setField, save } = editor;
+  const { form, save } = editor;
+  const { values, setField, startPreset } = form;
+  const draft = useDraftProfile(user.id, form.applyDraft);
   useUnsavedChangesWarning(editor.isDirty);
   return (
     <form
@@ -51,27 +53,27 @@ export default function ProfileEditor({
           <ResumeFill
             userId={user.id}
             hasResume={profile.has_resume}
-            filled={editor.filled}
+            filled={form.filled}
             draft={draft}
           />
           <PresetPicker
             presets={presets}
-            chosenId={editor.presetId}
-            onChoose={editor.choosePreset}
+            chosen={form.isUntouchedPreset ? startPreset : undefined}
+            canRestore={form.canRestore}
+            onChoose={form.choosePreset}
+            onRestore={form.restoreReplaced}
+          />
+          <PresetCompanies
+            preset={startPreset}
+            isUsed={form.usesPresetCompanies}
+            onChange={form.setUsesPresetCompanies}
           />
         </fieldset>
         <fieldset className={styles.fields} disabled={save.isPending}>
-          <PresetNotice preset={editor.preset} isSwitching={editor.isSwitching} />
-          <fieldset className={styles.fields} disabled={editor.isSwitching}>
-            <TargetSection values={values} setField={setField} />
-          </fieldset>
-          <PlacePaySection
-            values={values}
-            setField={setField}
-            distance={distance}
-            isPayLocked={editor.isSwitching}
-          />
-          <MoreDetails values={values} setField={setField} isLocked={editor.isSwitching} />
+          <PresetNotice preset={startPreset} isUntouched={form.isUntouchedPreset} />
+          <TargetSection values={values} setField={setField} />
+          <PlacePaySection values={values} setField={setField} distance={distance} />
+          <MoreDetails values={values} setField={setField} />
         </fieldset>
       </div>
       <footer className={styles.footer}>

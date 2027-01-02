@@ -15,7 +15,7 @@ export function ProfileDialog({ user }: { user: User }) {
   const dialog = useProfileDialog();
   const profile = useProfile(user.id);
   const presets = usePresets();
-  // Another user may have edited the preset, so an older cached copy is never put in the form.
+  // The user may have saved in another tab, so an older cached copy is never put in the form.
   const isLoaded = profile.isFetchedAfterMount && presets.isFetchedAfterMount;
   const error = profile.error ?? presets.error;
 

@@ -75,11 +75,11 @@ The backend command starts the API and the worker, which does the scraping and s
 
 ## Presets
 
-A preset is a ready-made profile. A new user can pick one in the job profile popup and answer nothing else. Presets are shared: anyone on a preset can edit it in the popup (Edit My Profile), and the edit applies to everyone who uses it.
+A preset is a set of ready-made answers to start from. A new user can pick one in the job profile popup and save without answering anything else. Picking one fills in the form, and every answer can be changed at once. Saving stores the answers for that user only, so once anything is changed they are the user's own settings. Nobody can edit a preset in the app.
 
-To add a preset, add an entry to `backend/app/presets/starter_presets.json`, then run `init-db` again. The entry needs a `name` and at least one of `target_titles` or `title_keywords`. `init-db` only adds presets the database lacks, so it never undoes edits made in the app.
+To add a preset, add an entry to `backend/app/presets/starter_presets.json`, then run `init-db` again. The entry needs a `name` and at least one of `target_titles` or `title_keywords`. `init-db` only adds presets the database lacks and never changes existing ones, so a later edit of the starter file does not reach a preset already in the database.
 
-A preset can have its own list of companies. Users on it are matched only to jobs at those companies and see only those jobs, plus any job they have given a status. A preset with an empty list covers every company, and so does a user's own profile. A company can be on several presets.
+A preset can have its own list of companies. A user who started from it is matched only to jobs at those companies and sees only those jobs, plus any job he or she has given a status, even after changing the answers. The list is the one part of a preset that stays linked to the user: a change an admin makes to it applies to him or her too. To search every company, untick "Search only the {name} preset's {n} companies" in the popup and save. The answers then no longer count as started from that preset, so its starting distance is not filled in either. To get its company list back, pick the preset again, which replaces the answers. A preset with an empty list covers every company, as do answers that did not start from a preset. A company can be on several presets.
 
 An admin manages the lists on the Companies page: pick a preset on the left, then add or remove companies one at a time or all that match the search. To replace a preset's whole list, put one company name per line in a file and run:
 
@@ -91,7 +91,7 @@ The daily scrape covers every company. On the Runs page an admin can start a run
 
 Above the job list or in the job profile popup, enter a known five-digit US zip code and a whole number of miles from 1 to 500, then save. Miles start at 30 and remote jobs are included by default. Clear the zip code to remove the filter. Distance is a straight line; jobs with a saved status stay visible. Remote jobs only makes the distance filter inactive. With remote jobs turned off, a remote job still passes if it names a nearby town.
 
-Distance belongs to each user. Presets can supply starting values only when the user has no zip code; a preset with miles but no zip code requires a zip code from the user. Editing a preset never changes a user's distance.
+Distance belongs to each user. A preset supplies starting values only when a user without a zip code switches to it and saves; a preset with miles but no zip code then requires a zip code from the user. Saving again on the same preset changes nothing about the distance.
 
 Admins can set a company's home zip code on Companies. Jobs with unknown places use it when available; otherwise those jobs are skipped. A vague listing can have its page read first to find a place.
 

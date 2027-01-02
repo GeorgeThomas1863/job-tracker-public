@@ -11,7 +11,7 @@ from app.models.search_fields import (
     MAX_RADIUS_MILES,
     MIN_RADIUS_MILES,
 )
-from app.schemas.common import CountInt, Schema
+from app.schemas.common import MAX_INTEGER, CountInt, Schema
 
 ZipCode = Annotated[str, Field(pattern=r"^[0-9]{5}$")]
 ProfileText = Annotated[str, Field(max_length=4000)]
@@ -71,6 +71,11 @@ class ProfileUpdate(ProfileFields):
         if not self.target_titles and not self.title_keywords:
             raise ValueError("target_titles or title_keywords must contain an entry")
         return self
+
+
+class ProfileSave(ProfileUpdate):
+    # The preset the answers started from, whose company list the search keeps.
+    preset_id: int | None = Field(default=None, le=MAX_INTEGER)
 
 
 class Profile(ProfileFields, DistanceFields):

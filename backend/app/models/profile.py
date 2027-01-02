@@ -20,7 +20,7 @@ class Profile(DistanceFields, SearchFields, Base):
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    # Set while the user follows a shared preset, whose values are copied into this row.
+    # The preset the answers started from. Only its company list still applies to this user.
     preset_id: Mapped[int | None] = mapped_column(
         ForeignKey("presets.id", ondelete="SET NULL"), index=True
     )

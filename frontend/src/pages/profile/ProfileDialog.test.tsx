@@ -11,7 +11,7 @@ import {
   makeSummary,
   makeUser,
 } from '../../test/builders';
-import { countCalls, fakeApi, holdReply, readSentBody, type FakeReply } from '../../test/fakeApi';
+import { fakeApi, holdReply, readSentBody, type FakeReply } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 
 const CTI: Preset = makePreset({ target_titles: ['Threat Hunter'], company_count: 425 });
@@ -84,23 +84,27 @@ test('a new user can finish later and comes back through the empty table', async
 
 test('a new user can pick a preset and answer nothing', async () => {
   const { user, fetch, popup } = await openProfile(EMPTY_PROFILE, [
-    { path: '/api/profile/preset', method: 'PUT', body: ON_CTI },
+    { path: '/api/profile', method: 'PUT', body: ON_CTI },
   ]);
   await user.click(popup.getByRole('radio', { name: /CTI.*425 companies/ }));
   expect(popup.getByText('Threat Hunter')).toBeVisible();
-  expect(popup.getByLabelText('Target job titles *')).toBeDisabled();
-  expect(popup.getByLabelText('Zip code')).toBeEnabled();
+  expect(popup.getByText(/These are the CTI preset’s answers/)).toBeVisible();
   await user.click(popup.getByRole('button', { name: SAVE_FIRST }));
   await expectPopupClosed();
-  expect(readSentBody(fetch, 'PUT')).toEqual({ preset_id: CTI.id });
+  expect(screen.getByRole('complementary', { name: 'Run Stats' })).toBeVisible();
+  expect(readSentBody(fetch, 'PUT')).toMatchObject({
+    target_titles: ['Threat Hunter'],
+    preset_id: CTI.id,
+  });
 });
 
-test('looking at a preset keeps what the user already typed', async () => {
+test('My settings brings back what the user typed before looking at presets', async () => {
   const { user, popup } = await openProfile(EMPTY_PROFILE);
   await user.type(popup.getByLabelText('Target job titles *'), 'Baker{Enter}');
   await user.click(popup.getByRole('radio', { name: /CTI/ }));
   expect(popup.queryByText('Baker')).not.toBeInTheDocument();
-  await user.click(popup.getByRole('radio', { name: /My own answers/ }));
+  await user.click(popup.getByRole('radio', { name: /Nursing/ }));
+  await user.click(popup.getByRole('radio', { name: /My settings/ }));
   expect(popup.getByText('Baker')).toBeVisible();
 });
 
@@ -108,13 +112,13 @@ test('the zip code is saved before the preset, which may need it', async () => {
   const placed = { ...EMPTY_PROFILE, zip_code: '00011', radius_miles: 30 };
   const { user, fetch, popup } = await openProfile(EMPTY_PROFILE, [
     { path: '/api/profile/distance', method: 'PUT', body: placed },
-    { path: '/api/profile/preset', method: 'PUT', body: { ...ON_CTI, zip_code: '00011' } },
+    { path: '/api/profile', method: 'PUT', body: { ...ON_CTI, zip_code: '00011' } },
   ]);
   await user.type(popup.getByLabelText('Zip code'), '00011');
   await user.click(popup.getByRole('radio', { name: /CTI/ }));
   await user.click(popup.getByRole('button', { name: SAVE_FIRST }));
   await expectPopupClosed();
-  expect(listSaves(fetch)).toEqual(['/api/profile/distance', '/api/profile/preset']);
+  expect(listSaves(fetch)).toEqual(['/api/profile/distance', '/api/profile']);
 });
 
 test('a refused zip code keeps the popup open and leaves the profile unsaved', async () => {
@@ -153,7 +157,7 @@ test('a missing title is caught before the distance is saved', async () => {
 test('the preset cannot be changed while a save is running', async () => {
   const { after, release } = holdReply();
   const { user, popup } = await openProfile(EMPTY_PROFILE, [
-    { path: '/api/profile/preset', method: 'PUT', body: ON_CTI, after },
+    { path: '/api/profile', method: 'PUT', body: ON_CTI, after },
   ]);
   await user.click(popup.getByRole('radio', { name: /CTI/ }));
   await user.click(popup.getByRole('button', { name: SAVE_FIRST }));
@@ -246,16 +250,25 @@ describe('resume', () => {
     );
   });
 
-  test('a dropped resume replaces a chosen preset with the user’s own answers', async () => {
-    const { user, popup } = await openProfile(EMPTY_PROFILE, [
-      { path: '/api/profile/draft', method: 'POST', body: DRAFT },
+  test('a resume dropped on a chosen preset fills its blanks and keeps its company list', async () => {
+    const { user, fetch, popup } = await openProfile(EMPTY_PROFILE, [
+      { path: '/api/profile/draft', method: 'POST', body: { ...DRAFT, remote_only: true } },
+      { path: '/api/profile', method: 'PUT', body: ON_CTI },
     ]);
     await user.click(popup.getByRole('radio', { name: /CTI/ }));
     fireEvent.drop(popup.getByText('Drop your resume here'), {
       dataTransfer: { files: [new File(['x'], 'resume.pdf')] },
     });
-    expect(await popup.findByRole('button', { name: 'Remove Nurse' })).toBeEnabled();
-    expect(popup.getByRole('radio', { name: /My own answers/ })).toBeChecked();
+    expect(await popup.findByText(/Filled in: Summary, Skills/)).toBeVisible();
+    expect(popup.getByRole('radio', { name: /My settings/ })).toBeChecked();
+    await user.click(popup.getByRole('button', { name: SAVE_FIRST }));
+    await expectPopupClosed();
+    expect(readSentBody(fetch, 'PUT')).toMatchObject({
+      target_titles: ['Threat Hunter'],
+      skills: ['Triage'],
+      remote_only: false,
+      preset_id: CTI.id,
+    });
   });
 
   test('a resume that cannot be read is explained', async () => {
@@ -289,37 +302,172 @@ test.each(['Cancel', 'Close', 'Back'])('%s asks before dropping unsaved changes'
   expect(confirm).toHaveBeenCalledTimes(2);
 });
 
-describe('a shared preset', () => {
+describe('a preset as a starting point', () => {
+  const SAVE_OK: FakeReply = {
+    path: '/api/profile',
+    method: 'PUT',
+    body: { ...ON_CTI, version: 5 },
+  };
+  const CUSTOMIZED: Profile = { ...ON_CTI, skills: ['OSINT'] };
+  const ONLY_CTI_COMPANIES = 'Search only the CTI preset’s 425 companies';
+  const UNDO = 'Undo This Preset';
+
   afterEach(() => focusManager.setFocused(undefined));
 
-  test('can be edited, with a warning that it changes for everyone', async () => {
-    const { user, fetch, popup } = await openProfile(ON_CTI, [
-      { path: '/api/presets/4', method: 'PUT', body: { ...ON_CTI, version: 5 } },
-    ]);
-    expect(popup.getByText(/changes it for everyone/)).toBeVisible();
-    await user.type(popup.getByLabelText('Skills'), 'OSINT');
-    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
+  test('can be changed right after it is picked, and is saved as the user’s own', async () => {
+    const { user, fetch, popup } = await openProfile(EMPTY_PROFILE, [SAVE_OK]);
+    await user.click(popup.getByRole('radio', { name: /CTI/ }));
+    expect(popup.getByRole('radio', { name: /CTI/ })).toBeChecked();
+    await user.type(popup.getByLabelText('Skills'), 'OSINT{Enter}');
+    expect(popup.getByRole('radio', { name: /My settings/ })).toBeChecked();
+    expect(popup.getByText(/Started from the CTI preset.*affect only you/)).toBeVisible();
+    await user.click(popup.getByRole('button', { name: SAVE_FIRST }));
     await expectPopupClosed();
+    expect(listSaves(fetch)).toEqual(['/api/profile']);
     expect(readSentBody(fetch, 'PUT')).toMatchObject({
       target_titles: ['Threat Hunter'],
       skills: ['OSINT'],
-      profile_version: 4,
+      preset_id: CTI.id,
     });
   });
 
-  test('keeps unsaved changes when another user edits it, and the save is refused', async () => {
-    const { user, queryClient, popup } = await openProfile(ON_CTI);
+  test('offers My settings only once an answer was changed', async () => {
+    const { user, popup } = await openProfile(ON_CTI);
+    const own = popup.getByRole('radio', { name: /My settings/ });
+    expect(own).toBeDisabled();
+    await user.type(popup.getByLabelText('Skills'), 'OSINT{Enter}');
+    expect(own).toBeEnabled();
+    expect(own).toBeChecked();
+  });
+
+  test('keeps its mark when only the distance changes', async () => {
+    const { user, popup } = await openProfile(ON_CTI);
+    await user.type(popup.getByLabelText('Zip code'), '00011');
+    expect(popup.getByRole('radio', { name: /CTI/ })).toBeChecked();
+  });
+
+  test('picked again puts its answers back, and My settings undoes that', async () => {
+    const { user, popup } = await openProfile(CUSTOMIZED);
+    expect(popup.getByRole('radio', { name: /My settings/ })).toBeChecked();
+    await user.click(popup.getByRole('radio', { name: /CTI/ }));
+    expect(popup.queryByText('OSINT')).not.toBeInTheDocument();
+    await user.click(popup.getByRole('radio', { name: /Nursing/ }));
+    await user.click(popup.getByRole('radio', { name: /My settings/ }));
+    expect(popup.getByText('OSINT')).toBeInTheDocument();
+    expect(popup.getByText(/Started from the CTI preset/)).toBeVisible();
+  });
+
+  test('can be undone after its answers were changed', async () => {
+    const { user, popup } = await openProfile(EMPTY_PROFILE);
+    await user.type(popup.getByLabelText('Target job titles *'), 'Baker{Enter}');
+    expect(popup.queryByRole('button', { name: UNDO })).not.toBeInTheDocument();
+    await user.click(popup.getByRole('radio', { name: /CTI/ }));
+    await user.type(popup.getByLabelText('Skills'), 'OSINT{Enter}');
+    await user.click(popup.getByRole('button', { name: UNDO }));
+    expect(popup.getByText('Baker')).toBeVisible();
+    expect(popup.queryByText('OSINT')).not.toBeInTheDocument();
+    expect(popup.queryByRole('button', { name: UNDO })).not.toBeInTheDocument();
+  });
+
+  test('picked after changing another loses neither set of earlier answers', async () => {
+    const { user, popup } = await openProfile(EMPTY_PROFILE);
+    await user.type(popup.getByLabelText('Target job titles *'), 'Baker{Enter}');
+    await user.click(popup.getByRole('radio', { name: /CTI/ }));
+    await user.type(popup.getByLabelText('Skills'), 'OSINT{Enter}');
+    await user.click(popup.getByRole('radio', { name: /Nursing/ }));
+    await user.click(popup.getByRole('radio', { name: /My settings/ }));
+    expect(popup.getByText('OSINT')).toBeInTheDocument();
+    await user.click(popup.getByRole('button', { name: UNDO }));
+    expect(popup.getByText('Baker')).toBeVisible();
+  });
+
+  test('picked again to drop an unsaved change closes without a question', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { user, fetch, popup } = await openProfile(ON_CTI);
+    await user.type(popup.getByLabelText('Skills'), 'OSINT{Enter}');
+    await user.click(popup.getByRole('radio', { name: /CTI/ }));
+    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
+    await expectPopupClosed();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(listSaves(fetch)).toEqual([]);
+  });
+
+  test('can be widened from its own companies to all of them', async () => {
+    const { user, fetch, popup } = await openProfile(CUSTOMIZED, [SAVE_OK]);
+    await user.click(popup.getByRole('checkbox', { name: ONLY_CTI_COMPANIES }));
+    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
+    await expectPopupClosed();
+    expect(screen.getByRole('complementary', { name: 'Run Stats' })).toBeVisible();
+    expect(readSentBody(fetch, 'PUT')).toMatchObject({ skills: ['OSINT'], preset_id: null });
+  });
+
+  test('is no longer marked while its company list is off', async () => {
+    const { user, popup } = await openProfile(ON_CTI);
+    const companies = popup.getByRole('checkbox', { name: ONLY_CTI_COMPANIES });
+    expect(companies).toBeChecked();
+    await user.click(companies);
+    expect(popup.getByRole('radio', { name: /My settings/ })).toBeChecked();
+    await user.click(companies);
+    expect(popup.getByRole('radio', { name: /CTI/ })).toBeChecked();
+  });
+
+  test('without a company list has no company checkbox', async () => {
+    const { user, popup } = await openProfile(EMPTY_PROFILE);
+    await user.click(popup.getByRole('radio', { name: /Nursing/ }));
+    expect(popup.queryByRole('checkbox', { name: /Search only/ })).not.toBeInTheDocument();
+  });
+
+  test.each([
+    ['the user’s own profile', OWN],
+    ['a customized preset', CUSTOMIZED],
+  ])('asks before it replaces %s', async (_what, profile) => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { user, fetch, popup } = await openProfile(profile, [SAVE_OK]);
+    await user.click(popup.getByRole('radio', { name: /CTI/ }));
+    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
+    expect(confirm).toHaveBeenCalledWith(
+      expect.stringContaining('Your current answers will be lost'),
+    );
+    expect(listSaves(fetch)).toEqual([]);
+    confirm.mockReturnValue(true);
+    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
+    await expectPopupClosed();
+    expect(listSaves(fetch)).toEqual(['/api/profile']);
+  });
+
+  test('asks before it replaces what a new user typed', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { user, fetch, popup } = await openProfile(EMPTY_PROFILE);
     await user.type(popup.getByLabelText('Summary'), 'My words');
+    await user.click(popup.getByRole('radio', { name: /CTI/ }));
+    await user.click(popup.getByRole('button', { name: SAVE_FIRST }));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(listSaves(fetch)).toEqual([]);
+  });
+
+  test.each([
+    ['a blank new user', EMPTY_PROFILE, SAVE_FIRST],
+    ['a user on another untouched preset', ON_CTI, SAVE_AGAIN],
+  ])('is saved without a question for %s', async (_who, profile, saveButton) => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { user, fetch, popup } = await openProfile(profile, [SAVE_OK]);
+    await user.click(popup.getByRole('radio', { name: /Nursing/ }));
+    await user.click(popup.getByRole('button', { name: saveButton }));
+    await expectPopupClosed();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(readSentBody(fetch, 'PUT')).toMatchObject({ preset_id: NURSING.id });
+  });
+
+  test.each([
+    ['shows what the user saved in another tab', '', 'From the other tab'],
+    ['keeps unsaved changes when another tab saves', 'My words', 'My words'],
+  ])('%s', async (_what, typed, shown) => {
+    const { user, queryClient, popup } = await openProfile(ON_CTI);
+    if (typed) await user.type(popup.getByLabelText('Summary'), typed);
     fakeApi([
       { path: '/api/auth/me', body: makeUser() },
-      { path: '/api/profile', body: { ...ON_CTI, version: 5 } },
+      { path: '/api/profile', body: { ...ON_CTI, summary: 'From the other tab', version: 5 } },
       { path: '/api/presets', body: [CTI] },
-      {
-        path: '/api/presets/4',
-        method: 'PUT',
-        status: 409,
-        body: { detail: 'This preset changed after you opened it.' },
-      },
     ]);
     act(() => {
       focusManager.setFocused(false);
@@ -328,56 +476,6 @@ describe('a shared preset', () => {
     await waitFor(() =>
       expect(queryClient.getQueryData(['profile', 'user-1'])).toMatchObject({ version: 5 }),
     );
-    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
-    expect(await popup.findByText(/changed after you opened it/)).toBeVisible();
-    expect(readSentBody(vi.mocked(window.fetch), 'PUT')).toMatchObject({ profile_version: 4 });
-    expect(popup.getByLabelText('Summary')).toHaveValue('My words');
-  });
-
-  test('can be left, keeping its values as the user’s own', async () => {
-    const { user, fetch, popup } = await openProfile(ON_CTI, [
-      { path: '/api/profile', method: 'PUT', body: { ...ON_CTI, preset_id: null } },
-    ]);
-    await user.click(popup.getByRole('radio', { name: /My own answers/ }));
-    expect(popup.queryByText(/changes it for everyone/)).not.toBeInTheDocument();
-    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
-    await expectPopupClosed();
-    expect(readSentBody(fetch, 'PUT')).toMatchObject({ target_titles: ['Threat Hunter'] });
-  });
-
-  test('asks before it replaces the user’s own profile', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const { user, fetch, popup } = await openProfile(OWN, [
-      { path: '/api/profile/preset', method: 'PUT', body: ON_CTI },
-    ]);
-    await user.click(popup.getByRole('radio', { name: /CTI/ }));
-    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Your answers will be lost'));
-    expect(countCalls(fetch, '/api/profile/preset')).toBe(0);
-    confirm.mockReturnValue(true);
-    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
-    await expectPopupClosed();
-    expect(countCalls(fetch, '/api/profile/preset')).toBe(1);
-  });
-
-  test('asks before a switch drops unsaved changes to it', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const { user, fetch, popup } = await openProfile(ON_CTI);
-    await user.type(popup.getByLabelText('Summary'), 'My words');
-    await user.click(popup.getByRole('radio', { name: /Nursing/ }));
-    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('unsaved changes will be lost'));
-    expect(listSaves(fetch)).toEqual([]);
-  });
-
-  test('can be swapped for another without a question when nothing was changed', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const { user, popup } = await openProfile(ON_CTI, [
-      { path: '/api/profile/preset', method: 'PUT', body: { ...ON_CTI, preset_id: NURSING.id } },
-    ]);
-    await user.click(popup.getByRole('radio', { name: /Nursing/ }));
-    await user.click(popup.getByRole('button', { name: SAVE_AGAIN }));
-    await expectPopupClosed();
-    expect(confirm).not.toHaveBeenCalled();
+    await waitFor(() => expect(popup.getByLabelText('Summary')).toHaveValue(shown));
   });
 });

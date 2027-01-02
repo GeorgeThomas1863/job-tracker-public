@@ -10,8 +10,7 @@ from app.profile import service
 from app.profile.draft import DraftAlreadyRunning
 from app.profile.resume_text import ResumeRejected
 from app.schemas.common import Queued
-from app.schemas.presets import PresetChoice
-from app.schemas.profile import DistanceFields, Profile, ProfileFields, ProfileUpdate
+from app.schemas.profile import DistanceFields, Profile, ProfileFields, ProfileSave
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 logger = logging.getLogger(__name__)
@@ -24,18 +23,13 @@ async def read_profile(user: CurrentUser, session: DbSession) -> Profile:
 
 
 @router.put("")
-async def write_profile(fields: ProfileUpdate, user: CurrentUser, session: DbSession) -> Profile:
+async def write_profile(fields: ProfileSave, user: CurrentUser, session: DbSession) -> Profile:
     return await service.save_profile(session, user, fields)
 
 
 @router.put("/distance")
 async def write_distance(fields: DistanceFields, user: CurrentUser, session: DbSession) -> Profile:
     return await service.save_distance(session, user, fields)
-
-
-@router.put("/preset")
-async def choose_preset(choice: PresetChoice, user: CurrentUser, session: DbSession) -> Profile:
-    return await service.choose_preset(session, user, choice.preset_id)
 
 
 @router.post("/draft")

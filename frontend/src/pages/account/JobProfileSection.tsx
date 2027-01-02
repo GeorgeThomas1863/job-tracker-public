@@ -23,7 +23,7 @@ export default function JobProfileSection({ userId }: { userId: string }) {
       {profile && !profile.confirmed_at && <p>Not set up yet.</p>}
       {profile?.confirmed_at && (
         <dl>
-          <dt>Preset</dt>
+          <dt>Started from</dt>
           <dd>{preset?.name ?? 'None'}</dd>
           <dt>Target job titles</dt>
           <dd>{profile.target_titles.join(', ') || EMPTY}</dd>

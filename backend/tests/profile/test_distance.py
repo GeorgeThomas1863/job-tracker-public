@@ -66,7 +66,8 @@ async def test_distance_save_and_clear_keep_preset_version_and_confirmation(
 ):
     _user, queue = distance_user
     preset = await save(Preset(name="Nursing", target_titles=["Nurse"]))
-    original = (await api_client.put("/api/profile/preset", json={"preset_id": preset.id})).json()
+    choice = {"preset_id": preset.id, "target_titles": ["Nurse"]}
+    original = (await api_client.put("/api/profile", json=choice)).json()
     for fields in (
         {"zip_code": "00011", "radius_miles": 1, "include_remote": False},
         {"zip_code": "00012", "radius_miles": 500},
@@ -94,7 +95,8 @@ async def test_preset_needing_zip_is_refused_before_changes_or_scoring(
         await add_profile(user.id, confirmed=False, target_titles=["Teacher"])
     before = (await api_client.get("/api/profile")).json()
     preset = await save(Preset(name="Nursing", target_titles=["Nurse"], radius_miles=30))
-    response = await api_client.put("/api/profile/preset", json={"preset_id": preset.id})
+    choice = {"preset_id": preset.id, "target_titles": ["Nurse"]}
+    response = await api_client.put("/api/profile", json=choice)
     assert response.status_code == 422
     assert response.json()["detail"] == "Enter your zip code first."
     assert (await api_client.get("/api/profile")).json() == before
@@ -113,51 +115,41 @@ async def test_preset_distance_is_a_starting_value_only(api_client, distance_use
             include_remote=False,
         )
     )
-    body = (await api_client.put("/api/profile/preset", json={"preset_id": preset.id})).json()
+    choice = {"preset_id": preset.id, "target_titles": ["Nurse"]}
+    body = (await api_client.put("/api/profile", json=choice)).json()
     assert (body["zip_code"], body["radius_miles"], body["include_remote"]) == ("00011", 30, False)
     await api_client.put("/api/profile/distance", json={"zip_code": "00012", "radius_miles": 10})
     preset = await save(Preset(name="Anywhere", target_titles=["Teacher"], radius_miles=30))
-    body = (await api_client.put("/api/profile/preset", json={"preset_id": preset.id})).json()
+    choice = {"preset_id": preset.id, "target_titles": ["Teacher"]}
+    body = (await api_client.put("/api/profile", json=choice)).json()
     assert (body["zip_code"], body["radius_miles"], body["include_remote"]) == ("00012", 10, True)
 
 
-async def test_profile_and_preset_edits_preserve_each_users_distance(
-    api_client, distance_user, make_user, login_as, db_session
+async def test_a_cleared_distance_stays_clear_when_the_same_preset_is_saved_again(
+    api_client, distance_user
 ):
-    first, _queue = distance_user
-    second = await make_user()
     preset = await save(Preset(name="Nursing", target_titles=["Nurse"], radius_miles=30))
-    for user, code, radius, remote in ((first, "00011", 10, False), (second, "00012", 50, True)):
-        await login_as(user)
-        await api_client.put(
-            "/api/profile/distance",
-            json={
-                "zip_code": code,
-                "radius_miles": radius,
-                "include_remote": remote,
-            },
-        )
-        chosen = await api_client.put("/api/profile/preset", json={"preset_id": preset.id})
-        assert chosen.status_code == 200
-    edit = {
-        "target_titles": ["Teacher"],
-        "profile_version": chosen.json()["version"],
-        "zip_code": "00011",
-        "radius_miles": 1,
-        "include_remote": False,
-    }
-    assert (await api_client.put(f"/api/presets/{preset.id}", json=edit)).status_code == 200
-    for user, expected in ((first, ("00011", 10, False)), (second, ("00012", 50, True))):
-        row = await db_session.get(Profile, user.id)
-        assert row.target_titles == ["Teacher"]
-        assert (row.zip_code, row.radius_miles, row.include_remote) == expected
-    response = await api_client.put("/api/profile", json=edit)
+    choice = {"preset_id": preset.id, "target_titles": ["Nurse"]}
+    await api_client.put("/api/profile/distance", json={"zip_code": "00011", "radius_miles": 10})
+    assert (await api_client.put("/api/profile", json=choice)).status_code == 200
+    await api_client.put("/api/profile/distance", json={"zip_code": None, "radius_miles": None})
+    response = await api_client.put("/api/profile", json={**choice, "skills": ["Triage"]})
     assert response.status_code == 200
     body = response.json()
-    assert (body["zip_code"], body["radius_miles"], body["include_remote"]) == ("00012", 50, True)
-    await db_session.refresh(await db_session.get(Profile, first.id))
-    row = await db_session.get(Profile, first.id)
-    assert (row.zip_code, row.radius_miles, row.include_remote) == ("00011", 10, False)
+    assert (body["zip_code"], body["radius_miles"], body["skills"]) == (None, None, ["Triage"])
+
+
+async def test_saving_answers_never_changes_the_distance(api_client, distance_user):
+    distance = {"zip_code": "00011", "radius_miles": 10, "include_remote": False}
+    await api_client.put("/api/profile/distance", json=distance)
+    edit = {
+        "target_titles": ["Teacher"],
+        "zip_code": "00012",
+        "radius_miles": 1,
+        "include_remote": True,
+    }
+    body = (await api_client.put("/api/profile", json=edit)).json()
+    assert (body["zip_code"], body["radius_miles"], body["include_remote"]) == ("00011", 10, False)
 
 
 def test_starter_presets_accept_optional_distance_without_a_zip():

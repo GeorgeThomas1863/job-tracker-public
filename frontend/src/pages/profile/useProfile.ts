@@ -37,35 +37,25 @@ export function usePresets() {
   });
 }
 
-// Saving and switching must not overlap, or the one that finishes last undoes the other.
+// Saving the distance and the profile must not overlap, or the one that finishes last undoes the other.
 export function useIsProfileChanging(): boolean {
   return useIsMutating({ mutationKey: CHANGE_PROFILE_KEY }) > 0;
 }
 
-interface PresetEdit {
-  presetId: number;
-  profileVersion: number;
+interface ProfileSave {
+  values: ProfileValues;
+  presetId: number | null;
 }
 
-// With a preset edit this changes the shared preset. Without one it saves the user's own profile.
-export function useSaveProfile(userId: string, edit: PresetEdit | null) {
+export function useSaveProfile(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: CHANGE_PROFILE_KEY,
-    mutationFn: (values: ProfileValues) => saveProfile(values, edit),
-    onSuccess(saved) {
-      queryClient.setQueryData(profileKey(userId), saved);
-      return queryClient.invalidateQueries({ queryKey: CURRENT_USER_QUERY_KEY });
-    },
-  });
-}
-
-export function useChoosePreset(userId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: CHANGE_PROFILE_KEY,
-    mutationFn: (presetId: number) =>
-      request<Profile>('/profile/preset', { method: 'PUT', body: { preset_id: presetId } }),
+    mutationFn: ({ values, presetId }: ProfileSave) =>
+      request<Profile>('/profile', {
+        method: 'PUT',
+        body: { ...toProfileFields(values), preset_id: presetId },
+      }),
     onSuccess(saved) {
       queryClient.setQueryData(profileKey(userId), saved);
       return queryClient.invalidateQueries({ queryKey: CURRENT_USER_QUERY_KEY });
@@ -105,15 +95,6 @@ export function requireTitle(values: ProfileValues) {
   if (!values.target_titles.length && !values.title_keywords.length) {
     throw new Error('Add at least one target title or title keyword.');
   }
-}
-
-async function saveProfile(values: ProfileValues, edit: PresetEdit | null): Promise<Profile> {
-  const fields = toProfileFields(values);
-  if (!edit) return request<Profile>('/profile', { method: 'PUT', body: fields });
-  return request<Profile>(`/presets/${edit.presetId}`, {
-    method: 'PUT',
-    body: { ...fields, profile_version: edit.profileVersion },
-  });
 }
 
 function buildDraftBody(resume: ProfileDraftRequest): FormData {

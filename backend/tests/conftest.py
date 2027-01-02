@@ -167,7 +167,7 @@ def login_as(api_client: httpx.AsyncClient) -> Callable:
         login = Session(
             user_id=user.id,
             token_hash=hash_token(token),
-            expires_at=expires_at or datetime.now(UTC) + timedelta(days=30),
+            expires_at=expires_at or datetime.now(UTC) + timedelta(hours=1),
         )
         async with session_factory() as session:
             session.add(login)

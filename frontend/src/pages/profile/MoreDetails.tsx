@@ -4,7 +4,7 @@ import PreferencesSection from './PreferencesSection';
 import type { SectionProps } from './useProfileForm';
 import styles from './ProfileDialog.module.css';
 
-export default function MoreDetails({ isLocked, ...props }: SectionProps & { isLocked: boolean }) {
+export default function MoreDetails(props: SectionProps) {
   const details = useRef<HTMLDetailsElement>(null);
   return (
     <details
@@ -16,10 +16,10 @@ export default function MoreDetails({ isLocked, ...props }: SectionProps & { isL
       }}
     >
       <summary>More details (optional)</summary>
-      <fieldset className={styles.fields} disabled={isLocked}>
+      <div className={styles.fields}>
         <AboutSection {...props} />
         <PreferencesSection {...props} />
-      </fieldset>
+      </div>
     </details>
   );
 }

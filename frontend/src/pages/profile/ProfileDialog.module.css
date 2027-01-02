@@ -135,6 +135,11 @@ fieldset.fields:disabled > * {
   background: var(--accent-soft);
   border-color: var(--accent);
 }
+.preset:has(:disabled) {
+  color: var(--muted);
+  border-color: var(--border-soft);
+  cursor: default;
+}
 .preset small {
   display: block;
   color: var(--muted);

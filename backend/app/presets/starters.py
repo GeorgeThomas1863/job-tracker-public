@@ -23,7 +23,7 @@ class StarterPreset(ProfileUpdate, DistanceFields):
 
 
 async def add_starter_presets(session: AsyncSession) -> None:
-    """Adds the presets the database lacks. Existing ones keep the edits made in the app."""
+    """Adds the presets the database lacks. Existing ones are never changed."""
     if not STARTER_FILE.exists():
         logger.warning("No starter presets added: %s does not exist", STARTER_FILE)
         return

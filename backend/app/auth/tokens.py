@@ -13,7 +13,7 @@ from app.models.base import utc_now
 
 SESSION_COOKIE = "session"
 TOKEN_BYTES = 32
-SESSION_LIFETIME = timedelta(days=30)
+SESSION_LIFETIME = timedelta(hours=1)
 LINK_COOLDOWN = timedelta(minutes=1)
 LINK_LIFETIMES = {EmailTokenPurpose.reset: timedelta(hours=1)}
 

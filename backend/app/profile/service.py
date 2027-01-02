@@ -13,11 +13,11 @@ from app.models.matching import NOT_HIDDEN, UserJob
 from app.models.presets import Preset
 from app.models.profile import Profile as ProfileRow
 from app.places.area import require_known_zip
-from app.presets.service import lock_preset
+from app.presets.service import require_presets
 from app.profile.draft import draft_profile, single_draft
 from app.profile.resume_text import read_resume
 from app.queue import defer_match
-from app.schemas.profile import DistanceFields, Profile, ProfileFields, ProfileUpdate
+from app.schemas.profile import DistanceFields, Profile, ProfileFields, ProfileSave
 
 
 async def get_profile(session: AsyncSession, user_id: UUID) -> Profile:
@@ -25,12 +25,16 @@ async def get_profile(session: AsyncSession, user_id: UUID) -> Profile:
     return Profile() if row is None else _to_profile(row)
 
 
-async def save_profile(session: AsyncSession, user: User, fields: ProfileUpdate) -> Profile:
+async def save_profile(session: AsyncSession, user: User, fields: ProfileSave) -> Profile:
     row = await _lock_profile(session, user.id)
-    is_first_confirmation = row.confirmed_at is None
-    _confirm_fields(row, fields, preset_id=None)
+    starts_matching = row.confirmed_at is None or fields.preset_id != row.preset_id
+    if fields.preset_id is not None and fields.preset_id != row.preset_id:
+        [preset] = await require_presets(session, [fields.preset_id])
+        if row.zip_code is None:
+            _copy_starting_distance(row, preset)
+    _confirm_fields(row, fields)
     await session.commit()
-    if is_first_confirmation:
+    if starts_matching:
         await defer_match(user.id)
     return _to_profile(row)
 
@@ -45,17 +49,6 @@ async def save_distance(session: AsyncSession, user: User, fields: DistanceField
             raise HTTPException(422, str(error)) from error
     row = await _lock_profile(session, user.id)
     _set_distance(row, fields)
-    await session.commit()
-    await defer_match(user.id)
-    return _to_profile(row)
-
-
-async def choose_preset(session: AsyncSession, user: User, preset_id: int) -> Profile:
-    preset = await lock_preset(session, preset_id)
-    row = await _lock_profile(session, user.id)
-    if row.zip_code is None:
-        _copy_starting_distance(row, preset)
-    _confirm_fields(row, ProfileFields.model_validate(preset), preset_id)
     await session.commit()
     await defer_match(user.id)
     return _to_profile(row)
@@ -106,10 +99,9 @@ def _set_distance(row: ProfileRow, fields: DistanceFields) -> None:
         setattr(row, name, value)
 
 
-def _confirm_fields(row: ProfileRow, fields: ProfileFields, preset_id: int | None) -> None:
+def _confirm_fields(row: ProfileRow, fields: ProfileSave) -> None:
     for name, value in fields.model_dump(mode="json").items():
         setattr(row, name, value)
-    row.preset_id = preset_id
     row.version += 1
     row.confirmed_at = row.confirmed_at or utc_now()
 

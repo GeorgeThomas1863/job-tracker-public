@@ -10,7 +10,7 @@ export function SearchReadout({ userId }: { userId: string }) {
   return (
     <dl className={styles.readout}>
       <div>
-        <dt>Preset</dt>
+        <dt>Started from</dt>
         <dd>{preset?.name ?? 'None'}</dd>
       </div>
       <div>

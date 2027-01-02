@@ -28,10 +28,11 @@ async def cti() -> Preset:
     return await save(Preset(name="CTI", target_titles=["Threat Hunter"], skills=["OSINT"]))
 
 
-async def test_choosing_a_preset_confirms_the_profile_and_starts_matching(
+async def test_starting_from_a_preset_confirms_the_profile_and_starts_matching(
     api_client, user, queue, cti
 ) -> None:
-    body = (await api_client.put("/api/profile/preset", json={"preset_id": cti.id})).json()
+    choice = {"preset_id": cti.id, "target_titles": ["Threat Hunter"]}
+    body = (await api_client.put("/api/profile", json=choice)).json()
 
     assert (body["preset_id"], body["target_titles"]) == (cti.id, ["Threat Hunter"])
     assert body["confirmed_at"] is not None
@@ -39,89 +40,44 @@ async def test_choosing_a_preset_confirms_the_profile_and_starts_matching(
     queue.assert_awaited_once_with(user.id)
 
 
-async def test_editing_a_preset_changes_it_for_everyone_on_it(
+async def test_a_users_changes_reach_neither_the_preset_nor_others_who_started_from_it(
     api_client, user, make_user, queue, cti, db_session
 ) -> None:
-    editor = (await api_client.put("/api/profile/preset", json={"preset_id": cti.id})).json()
-    on_preset = await make_user()
-    on_own = await make_user()
-    await add_profile(on_preset.id, preset_id=cti.id, target_titles=["Threat Hunter"])
-    await add_profile(on_own.id, target_titles=["Nurse"])
+    other = await make_user()
+    await add_profile(other.id, preset_id=cti.id, target_titles=["Threat Hunter"])
 
-    edit = {"target_titles": ["Malware Analyst"], "profile_version": editor["version"]}
-    saved = (await api_client.put(f"/api/presets/{cti.id}", json=edit)).json()
+    changes = {"preset_id": cti.id, "target_titles": ["Malware Analyst"]}
+    saved = (await api_client.put("/api/profile", json=changes)).json()
     assert (saved["preset_id"], saved["target_titles"]) == (cti.id, ["Malware Analyst"])
-    assert saved["version"] == editor["version"] + 1
 
-    listed = (await api_client.get("/api/presets")).json()
-    assert [(preset["name"], preset["target_titles"]) for preset in listed] == [
-        ("CTI", ["Malware Analyst"])
-    ]
-    changed = await db_session.get(Profile, on_preset.id)
-    assert (changed.target_titles, changed.version) == (["Malware Analyst"], 2)
-    assert (await db_session.get(Profile, on_own.id)).target_titles == ["Nurse"]
+    [preset] = (await api_client.get("/api/presets")).json()
+    assert (preset["target_titles"], preset["skills"]) == (["Threat Hunter"], ["OSINT"])
+    untouched = await db_session.get(Profile, other.id)
+    assert (untouched.target_titles, untouched.version) == (["Threat Hunter"], 1)
 
 
-async def test_an_edit_that_started_before_another_users_edit_is_rejected(
-    api_client, user, make_user, login_as, queue, cti
+async def test_matching_starts_again_only_when_the_starting_preset_changes(
+    api_client, user, queue, cti
 ) -> None:
-    choice = {"preset_id": cti.id}
-    opened = (await api_client.put("/api/profile/preset", json=choice)).json()
-    await login_as(await make_user())
-    other = (await api_client.put("/api/profile/preset", json=choice)).json()
-    newer = {"target_titles": ["Malware Analyst"], "profile_version": other["version"]}
-    assert (await api_client.put(f"/api/presets/{cti.id}", json=newer)).status_code == 200
-
-    await login_as(user)
-    older = {"target_titles": ["Threat Hunter"], "profile_version": opened["version"]}
-    rejected = await api_client.put(f"/api/presets/{cti.id}", json=older)
-
-    assert rejected.status_code == 409
-    assert "changed after you opened it" in rejected.json()["detail"]
-    profile = (await api_client.get("/api/profile")).json()
-    assert profile["target_titles"] == ["Malware Analyst"]
+    await api_client.put("/api/profile", json={"preset_id": cti.id, "target_titles": ["Nurse"]})
+    await api_client.put("/api/profile", json={"preset_id": cti.id, "target_titles": ["Baker"]})
+    assert queue.await_count == 1
+    left = (await api_client.put("/api/profile", json={"target_titles": ["Baker"]})).json()
+    assert left["preset_id"] is None
+    assert queue.await_count == 2
 
 
-async def test_a_preset_the_user_has_left_cannot_be_edited(api_client, user, queue, cti) -> None:
-    await api_client.put("/api/profile/preset", json={"preset_id": cti.id})
-    own = (await api_client.put("/api/profile", json={"target_titles": ["Nurse"]})).json()
-    edit = {"target_titles": ["Nurse"], "profile_version": own["version"]}
-    assert (await api_client.put(f"/api/presets/{cti.id}", json=edit)).status_code == 409
+async def test_an_unknown_preset_is_not_found(api_client, user, queue, db_session) -> None:
+    choice = {"preset_id": 999, "target_titles": ["Nurse"]}
+    assert (await api_client.put("/api/profile", json=choice)).status_code == 404
+    assert await db_session.get(Profile, user.id) is None
 
 
-async def test_saving_an_own_profile_leaves_the_preset_and_its_later_edits(
-    api_client, user, make_user, login_as, queue, cti
-) -> None:
-    await api_client.put("/api/profile/preset", json={"preset_id": cti.id})
-    own = (await api_client.put("/api/profile", json={"target_titles": ["Nurse"]})).json()
-    await login_as(await make_user())
-    other = (await api_client.put("/api/profile/preset", json={"preset_id": cti.id})).json()
-    edit = {"target_titles": ["Malware Analyst"], "profile_version": other["version"]}
-    assert (await api_client.put(f"/api/presets/{cti.id}", json=edit)).status_code == 200
-
-    await login_as(user)
-    profile = (await api_client.get("/api/profile")).json()
-    assert own["preset_id"] is None
-    assert (profile["preset_id"], profile["target_titles"]) == (None, ["Nurse"])
-
-
-async def test_an_unknown_preset_is_not_found(api_client, user, queue) -> None:
-    fields = {"target_titles": ["Nurse"], "profile_version": 1}
-    assert (await api_client.put("/api/presets/999", json=fields)).status_code == 404
-    chosen = await api_client.put("/api/profile/preset", json={"preset_id": 999})
-    assert chosen.status_code == 404
-
-
-async def test_presets_need_login_and_a_search_term(api_client, make_user, login_as, cti) -> None:
+async def test_presets_need_login(api_client, cti) -> None:
     assert (await api_client.get("/api/presets")).status_code == 401
-    await login_as(await make_user())
-    empty = await api_client.put(
-        f"/api/presets/{cti.id}", json={"target_titles": [], "profile_version": 1}
-    )
-    assert empty.status_code == 422
 
 
-async def test_starter_presets_are_added_once_and_keep_later_edits(
+async def test_starter_presets_are_added_once_and_never_overwritten(
     db_session, tmp_path, monkeypatch
 ) -> None:
     starter_file = tmp_path / "starter_presets.json"

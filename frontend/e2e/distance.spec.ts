@@ -73,7 +73,7 @@ test('Nursing needs a zip code before a new user can choose it (AC-21)', async (
   page,
   expectedErrors,
 }) => {
-  expectedErrors.push(/status of 422 .*\/api\/profile\/preset$/);
+  expectedErrors.push(/status of 422 .*\/api\/profile$/);
   await signUp(page.request);
   const popup = await openProfile(page);
   await popup.getByRole('radio', { name: /Nursing/ }).check();

@@ -3,16 +3,21 @@ import { Notice } from '../../components/Notice';
 
 interface PresetNoticeProps {
   preset: Preset | undefined;
-  isSwitching: boolean;
+  isUntouched: boolean;
 }
 
-export default function PresetNotice({ preset, isSwitching }: PresetNoticeProps) {
+export default function PresetNotice({ preset, isUntouched }: PresetNoticeProps) {
   if (!preset) return null;
-  if (isSwitching)
-    return <Notice>These are the {preset.name} preset’s answers. Save to use them.</Notice>;
+  if (isUntouched)
+    return (
+      <Notice>
+        These are the {preset.name} preset’s answers. Change anything to make it yours.
+      </Notice>
+    );
   return (
-    <Notice tone="warning">
-      This is the shared {preset.name} preset. Saving here changes it for everyone who uses it.
+    <Notice>
+      Started from the {preset.name} preset. These are your own settings, and changes affect only
+      you.
     </Notice>
   );
 }

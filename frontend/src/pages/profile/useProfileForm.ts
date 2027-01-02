@@ -1,14 +1,23 @@
 import { useState } from 'react';
-import type { Profile, ProfileFields } from '../../api/types';
-import { DEFAULTED_FIELDS, mergeDraft } from './mergeDraft';
-import { readProfileValues, type ProfileField, type ProfileValues } from './profileValues';
+import type { Preset, Profile, ProfileFields } from '../../api/types';
+import { mergeDraft } from './mergeDraft';
+import {
+  copyPresetSettings,
+  findStartPreset,
+  hasSameAnswers,
+  isUntouchedPreset,
+  readProfileSettings,
+  readSavedPresetId,
+  type ProfileSettings,
+} from './profileSettings';
+import type { ProfileField, ProfileValues } from './profileValues';
 
 interface FormState {
   version: number;
-  values: ProfileValues;
-  savedValues: ProfileValues;
-  touched: ReadonlySet<ProfileField>;
-  filled: ProfileField[] | null;
+  loaded: ProfileSettings;
+  current: ProfileSettings;
+  // The user's own settings that each chosen preset replaced, newest last.
+  replaced: readonly ProfileSettings[];
 }
 
 type SetProfileField = <Field extends ProfileField>(
@@ -21,38 +30,78 @@ export interface SectionProps {
   setField: SetProfileField;
 }
 
-export function useProfileForm(profile: Profile) {
+export function useProfileForm(profile: Profile, presets: readonly Preset[]) {
   const [form, setForm] = useState(() => createFormState(profile));
-  const isDirty = JSON.stringify(form.values) !== JSON.stringify(form.savedValues);
-  // Shows another user's edit of the preset. Unsaved changes stay, and the server rejects their save.
+  const { loaded, current, replaced } = form;
+  const isDirty = !hasSameAnswers(current, loaded);
+  // Shows what the user saved in another tab. Unsaved changes stay.
   if (!isDirty && profile.version > form.version) setForm(createFormState(profile));
+
   const setField: SetProfileField = (field, value) =>
     setForm((previous) => ({
       ...previous,
-      values: { ...previous.values, [field]: value },
-      touched: new Set(previous.touched).add(field),
+      current: {
+        ...previous.current,
+        values: { ...previous.current.values, [field]: value },
+        touched: new Set(previous.current.touched).add(field),
+      },
     }));
+
   // Updates from the previous state, so text typed while the draft was loading is kept.
   const applyDraft = (draft: ProfileFields) =>
     setForm((previous) => {
-      const { values, filled } = mergeDraft(previous.values, draft, previous.touched);
-      return { ...previous, values, filled };
+      const { values, touched } = previous.current;
+      return {
+        ...previous,
+        current: { ...previous.current, ...mergeDraft(values, draft, touched) },
+      };
     });
-  const markSaved = (saved: Profile) => setForm(createFormState(saved));
+
+  const choosePreset = (preset: Preset) =>
+    setForm((previous) => ({
+      ...previous,
+      current: copyPresetSettings(preset),
+      replaced: isUntouchedPreset(previous.current, presets)
+        ? previous.replaced
+        : [...previous.replaced, previous.current],
+    }));
+
+  const restoreReplaced = () =>
+    setForm((previous) => ({
+      ...previous,
+      current: previous.replaced.at(-1) ?? previous.current,
+      replaced: previous.replaced.slice(0, -1),
+    }));
+
+  const setUsesPresetCompanies = (usesPresetCompanies: boolean) =>
+    setForm((previous) => ({ ...previous, current: { ...previous.current, usesPresetCompanies } }));
+
   return {
-    values: form.values,
-    filled: form.filled,
-    version: form.version,
+    values: current.values,
+    filled: current.filled,
+    startPreset: findStartPreset(current, presets),
+    isUntouchedPreset: isUntouchedPreset(current, presets),
+    usesPresetCompanies: current.usesPresetCompanies,
+    savedPresetId: readSavedPresetId(current),
     isDirty,
+    canRestore: replaced.length > 0,
+    losesAnswers: profile.confirmed_at
+      ? isDirty && replaced.length > 0
+      : hasOtherAnswers(replaced, loaded),
     setField,
     applyDraft,
-    markSaved,
+    choosePreset,
+    restoreReplaced,
+    setUsesPresetCompanies,
   };
 }
 
 function createFormState(profile: Profile): FormState {
-  const values = readProfileValues(profile);
-  // Confirming the form counts as choosing its defaults.
-  const touched = new Set(profile.confirmed_at ? DEFAULTED_FIELDS.keys() : []);
-  return { version: profile.version, values, savedValues: values, touched, filled: null };
+  const settings = readProfileSettings(profile);
+  return { version: profile.version, loaded: settings, current: settings, replaced: [] };
+}
+
+function hasOtherAnswers(replaced: readonly ProfileSettings[], loaded: ProfileSettings): boolean {
+  for (const settings of replaced) if (!hasSameAnswers(settings, loaded)) return true;
+  return false;
 }

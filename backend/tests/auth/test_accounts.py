@@ -82,7 +82,7 @@ async def test_signup_logs_in_and_so_does_the_username(api_client):
     assert response.status_code == 201
     assert response.json()["has_confirmed_profile"] is False
     cookie = response.headers["set-cookie"]
-    assert "HttpOnly" in cookie and "SameSite=lax" in cookie and "Max-Age=2592000" in cookie
+    assert "HttpOnly" in cookie and "SameSite=lax" in cookie and "Max-Age=3600" in cookie
     assert "Secure" not in cookie
     reply = await sign_in(api_client, "PERSON")
     assert reply.status_code == 200
